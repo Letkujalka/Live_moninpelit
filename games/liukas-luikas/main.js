@@ -1,0 +1,142 @@
+// Pelin runko: aula -> kisa -> tulokset -> seuraava kisa tai uusi sarja.
+(function () {
+  'use strict';
+  const track = LL.buildTrack(LL.TRACKS[0]);
+  const input = GameInput.create({ maxPlayers: 4 });
+  const tuning = LL.createTuningPanel(); // ennen piirtoa: lataa tallennetut säädöt
+  const renderer = LL.createRenderer(document.getElementById('game'), track);
+  const ui = LL.createUI(renderer);
+  const audio = LL.createAudio();
+
+  let screen = 'lobby', paused = false;
+  let players = []; // { device, colorIndex, carType, ready, points }
+  let race = null, raceNo = 0, rows = [];
+  let startIn = null, resultAge = 0, accumulator = 0, last = performance.now();
+
+  const anyPressed = (button) => players.some((p) => p.device.pressed[button]);
+
+  function toLobby() {
+    screen = 'lobby'; paused = false; race = null; raceNo = 0; startIn = null;
+    for (const p of players) { p.ready = false; p.points = 0; }
+    renderer.clear();
+  }
+
+  function startRace() {
+    raceNo++;
+    // Sarjan johtaja lähtee viimeisenä, niin kisat pysyvät tasaisina.
+    const grid = players.map((_, i) => i).sort((a, b) => players[a].points - players[b].points);
+    race = LL.createRace(track, players.map((p) => p.carType), grid);
+    race.cars.forEach((car, i) => { car.colorIndex = players[i].colorIndex; });
+    renderer.clear();
+    accumulator = 0;
+    screen = 'race';
+    audio.tone(330, 0.25, 0.25);
+  }
+
+  function updateLobby(dt) {
+    for (const p of [...players]) {
+      const { device } = p;
+      if (!device.connected || (device.pressed.b && !p.ready)) {
+        input.leave(device);
+        players.splice(players.indexOf(p), 1);
+      } else if (device.pressed.b) p.ready = false;
+      else if (device.pressed.a) p.ready = true;
+      const dir = Math.abs(device.state.x) > 0.5 ? Math.sign(device.state.x) : 0;
+      if (dir && dir !== p.lastDir && !p.ready) {
+        const types = Object.keys(LL.CARS);
+        p.carType = types[(types.indexOf(p.carType) + dir + types.length) % types.length];
+      }
+      p.lastDir = dir;
+    }
+    for (const device of input.joinPressed()) {
+      const colorIndex = [0, 1, 2, 3].find((c) => !players.some((p) => p.colorIndex === c));
+      players.push({ device, colorIndex, carType: Object.keys(LL.CARS)[0], ready: false, points: 0, lastDir: 0 });
+      input.rumble(device, 0.6, 150);
+      audio.tone(440 + colorIndex * 110, 0.15, 0.2);
+    }
+    if (!players.length || !players.every((p) => p.ready)) startIn = null;
+    else {
+      startIn = startIn === null ? 3 : startIn - dt;
+      if (startIn <= 0) { startIn = null; startRace(); }
+    }
+  }
+
+  function handleEvents() {
+    for (const e of race.events) {
+      if (e.type === 'beep') audio.tone(330, 0.25, 0.25);
+      else if (e.type === 'go') audio.tone(660, 0.6, 0.25);
+      else if (e.type === 'lap') audio.tone(880, 0.12, 0.15);
+      else if (e.type === 'finish') { audio.tone(784, 0.5, 0.2); audio.tone(1175, 0.7, 0.15); }
+      else if (e.type === 'bump') {
+        audio.bump(e.force);
+        renderer.shake(e.force / 80);
+        for (const car of e.cars) input.rumble(players[car.index].device, Math.min(1, e.force / 220), 120);
+      }
+    }
+    race.events.length = 0;
+  }
+
+  function updateRace(dt) {
+    const connected = players.every((p) => p.device.connected);
+    if (paused) {
+      if (anyPressed('b')) toLobby();
+      else if (anyPressed('start') && connected) paused = false;
+      return;
+    }
+    if (!connected || anyPressed('start')) { paused = true; return; }
+    const controls = players.map((p) => LL.readControls(p.device));
+    accumulator += dt;
+    while (accumulator >= LL.DT) { LL.stepRace(race, controls); accumulator -= LL.DT; }
+    handleEvents();
+    renderer.effects(race, dt);
+    if (race.over) {
+      rows = LL.awardPoints(race, players);
+      resultAge = 0;
+      screen = 'results';
+    }
+  }
+
+  function updateResults(dt) {
+    resultAge += dt;
+    // Viive, ettei kaasunapin (X) näpyttely ohita tuloksia.
+    if (resultAge < 2 || !anyPressed('a')) return;
+    if (raceNo >= LL.RACE.racesPerSeries) toLobby();
+    else startRace();
+  }
+
+  function frame(now) {
+    // Pitkän katkon jälkeen peli jatkuu siitä mihin jäi eikä kelaa eteenpäin.
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    last = now;
+    input.poll();
+    if (screen === 'lobby') updateLobby(dt);
+    else if (screen === 'race') updateRace(dt);
+    else updateResults(dt);
+
+    audio.update(screen === 'race' && !paused ? race.cars : []);
+    renderer.frame(() => {
+      renderer.drawWorld(race, paused ? 1 : accumulator / LL.DT);
+      if (screen === 'lobby') ui.lobby(players, startIn);
+      else if (screen === 'race') {
+        ui.race(race, players);
+        if (paused) ui.paused(players);
+      } else ui.results(rows, players, raceNo, resultAge >= 2);
+    });
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('blur', () => { if (screen === 'race') paused = true; });
+  addEventListener('pointerdown', audio.unlock);
+  // Muut kuin peliohjauksen näppäimet; pelaajien ohjaus kulkee GameInputin kautta.
+  addEventListener('keydown', (e) => {
+    audio.unlock();
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.code === 'KeyT') tuning.toggle();
+    else if (e.code === 'KeyM') audio.toggleMute();
+    else if (e.code === 'KeyF') {
+      const done = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+      if (done) done.catch(() => {});
+    }
+  });
+  requestAnimationFrame(frame);
+})();

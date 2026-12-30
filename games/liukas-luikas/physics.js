@@ -1,0 +1,144 @@
+// Ajofysiikka ja törmäykset. Arvot tulevat config.js:stä, täällä on vain kaavat.
+(function (root) {
+  'use strict';
+  const LL = root.LL = root.LL || {};
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const approach = (v, target, d) => (v < target ? Math.min(target, v + d) : Math.max(target, v - d));
+
+  // Auto on törmäyksissä kaksi ympyrää: keula ja perä.
+  const CAR_R = 7;
+  const CAR_OFFSET = 6;
+
+  LL.createCar = function (type, spot) {
+    return { type, x: spot.x, y: spot.y, angle: spot.angle, px: spot.x, py: spot.y, pangle: spot.angle,
+      vx: 0, vy: 0, yaw: 0, spin: 0, steer: 0, slip: 0, forward: 0, throttle: 0, surface: 'asphalt' };
+  };
+
+  LL.carParams = function (type) {
+    const tune = LL.CARS[type].tune;
+    const p = Object.assign({}, LL.PHYSICS);
+    for (const k in tune) p[k] *= tune[k];
+    return p;
+  };
+
+  // ctl: { steer -1..1, throttle 0..1, brake 0..1, handbrake }
+  LL.stepCar = function (car, ctl, surf, dt) {
+    const p = LL.carParams(car.type);
+    car.px = car.x; car.py = car.y; car.pangle = car.angle;
+
+    // Ratti palautuu keskelle kaksi kertaa nopeammin kuin kääntyy.
+    const returning = ctl.steer === 0 || ctl.steer * car.steer < 0;
+    car.steer = approach(car.steer, ctl.steer, p.steerSpeed * (returning ? 2 : 1) * dt);
+    car.throttle = ctl.throttle;
+
+    // Nopeus auton suunnassa (vf) ja sivuttain (vl).
+    const cos = Math.cos(car.angle), sin = Math.sin(car.angle);
+    let vf = car.vx * cos + car.vy * sin;
+    let vl = -car.vx * sin + car.vy * cos;
+
+    const top = p.topSpeed * surf.speed;
+    if (ctl.throttle > 0 && vf < top) {
+      vf += p.engine * ctl.throttle * (1 - (Math.max(vf, 0) / top) ** 2) * dt;
+    }
+    if (vf > top) vf -= (vf - top) * surf.slowdown * dt;
+    if (ctl.brake > 0) {
+      if (vf > 0) vf = Math.max(0, vf - p.brake * ctl.brake * dt);
+      else vf = Math.max(Math.min(vf, -p.reverseSpeed), vf - p.engine * ctl.brake * dt);
+    }
+    if (!(ctl.throttle > 0) && !(ctl.brake > 0)) vf = approach(vf, 0, p.coast * dt);
+    if (ctl.handbrake) vf = approach(vf, 0, p.brake * 0.25 * dt);
+
+    // Pito syö sivuttaisnopeutta rajallisella voimalla; ylimenevä osa on luisua.
+    // slideCarry palauttaa osan syödystä vauhdista eteenpäin, joten hyvin
+    // ajoitettu luisu kantaa mutkan läpi. Kokonaisvauhti ei koskaan kasva tästä.
+    const grip = p.grip * surf.grip * (ctl.handbrake ? p.handbrakeGrip : 1);
+    const before = vl;
+    vl = approach(vl, 0, Math.min(Math.abs(vl) * p.gripSharpness, grip) * dt);
+    if (vf > 0) {
+      const kept = Math.sqrt(vf * vf + before * before - vl * vl);
+      vf += (kept - vf) * p.slideCarry;
+    }
+
+    const rolling = clamp(Math.abs(vf) / 80, 0, 1) * Math.sign(vf);
+    const stiff = 1 - p.highSpeedSteer * Math.min(1, Math.abs(vf) / p.topSpeed);
+    const target = car.steer * p.turnRate * stiff * rolling * (ctl.handbrake ? p.handbrakeTurn : 1);
+    car.yaw += (target - car.yaw) * (1 - Math.exp(-p.turnResponse * dt));
+    car.spin *= Math.exp(-5 * dt);
+
+    car.vx = vf * cos - vl * sin;
+    car.vy = vf * sin + vl * cos;
+    car.x += car.vx * dt;
+    car.y += car.vy * dt;
+    car.angle += (car.yaw + car.spin) * dt;
+    car.forward = vf;
+    car.slip = Math.abs(vl);
+  };
+
+  function circles(car) {
+    const cx = Math.cos(car.angle) * CAR_OFFSET, cy = Math.sin(car.angle) * CAR_OFFSET;
+    return [[car.x + cx, car.y + cy], [car.x - cx, car.y - cy]];
+  }
+
+  function addSpin(car, cx, cy, ix, iy) {
+    const torque = (cx - car.x) * iy - (cy - car.y) * ix;
+    car.spin = clamp(car.spin + torque * 0.02 * LL.PHYSICS.bumpSpin, -6, 6);
+  }
+
+  // Työntää auton irti pinnasta (normaali n osoittaa autoon). Palauttaa osuman voiman.
+  function hitSurface(car, cx, cy, nx, ny, depth) {
+    car.x += nx * depth;
+    car.y += ny * depth;
+    const vn = car.vx * nx + car.vy * ny;
+    if (vn >= 0) return 0;
+    const j = -vn * (1 + LL.PHYSICS.bounce);
+    car.vx += nx * j;
+    car.vy += ny * j;
+    addSpin(car, cx, cy, nx * j, ny * j);
+    return -vn;
+  }
+
+  LL.collideWorld = function (car, obstacles) {
+    let hit = 0;
+    const test = (fn) => { for (const c of circles(car)) hit = Math.max(hit, fn(c[0], c[1])); };
+    test((x, y) => (x < CAR_R ? hitSurface(car, x, y, 1, 0, CAR_R - x) : 0));
+    test((x, y) => (x > LL.WORLD_W - CAR_R ? hitSurface(car, x, y, -1, 0, x - LL.WORLD_W + CAR_R) : 0));
+    test((x, y) => (y < LL.HUD_H + CAR_R ? hitSurface(car, x, y, 0, 1, LL.HUD_H + CAR_R - y) : 0));
+    test((x, y) => (y > LL.WORLD_H - CAR_R ? hitSurface(car, x, y, 0, -1, y - LL.WORLD_H + CAR_R) : 0));
+    for (const o of obstacles) {
+      test((x, y) => {
+        const dx = o.x2 - o.x1, dy = o.y2 - o.y1, len2 = dx * dx + dy * dy;
+        const t = len2 ? clamp(((x - o.x1) * dx + (y - o.y1) * dy) / len2, 0, 1) : 0;
+        const ex = x - o.x1 - dx * t, ey = y - o.y1 - dy * t, d = Math.hypot(ex, ey);
+        if (d >= o.r + CAR_R || d === 0) return 0;
+        return hitSurface(car, x, y, ex / d, ey / d, o.r + CAR_R - d);
+      });
+    }
+    return hit;
+  };
+
+  LL.collideCars = function (a, b) {
+    let best = null;
+    for (const [ax, ay] of circles(a)) {
+      for (const [bx, by] of circles(b)) {
+        const d = Math.hypot(bx - ax, by - ay);
+        if (d > 0 && d < CAR_R * 2 && (!best || d < best.d)) {
+          best = { d, nx: (bx - ax) / d, ny: (by - ay) / d, ax, ay, bx, by };
+        }
+      }
+    }
+    if (!best) return 0;
+    const { nx, ny } = best;
+    const ma = LL.CARS[a.type].mass, mb = LL.CARS[b.type].mass;
+    const depth = CAR_R * 2 - best.d;
+    a.x -= nx * depth * mb / (ma + mb); a.y -= ny * depth * mb / (ma + mb);
+    b.x += nx * depth * ma / (ma + mb); b.y += ny * depth * ma / (ma + mb);
+    const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+    if (vn >= 0) return 0;
+    const j = -vn * (1 + LL.PHYSICS.bounce) / (1 / ma + 1 / mb);
+    a.vx -= nx * j / ma; a.vy -= ny * j / ma;
+    b.vx += nx * j / mb; b.vy += ny * j / mb;
+    addSpin(a, best.ax, best.ay, -nx * j / ma, -ny * j / ma);
+    addSpin(b, best.bx, best.by, nx * j / mb, ny * j / mb);
+    return -vn;
+  };
+})(globalThis);

@@ -1,0 +1,145 @@
+// Tulospalkki ja ruudut (aula, tauko, tulokset). Koordinaatit 1280x720.
+(function (root) {
+  'use strict';
+  const LL = root.LL = root.LL || {};
+  const W = LL.WORLD_W, H = LL.WORLD_H, CX = W / 2;
+  const ACCENT = '#ffd23f', DIM = '#b9b9c8';
+  const seconds = (t) => (t === null ? '–' : t.toFixed(2).replace('.', ','));
+  LL.formatTime = seconds;
+
+  LL.createUI = function (r) {
+    const { ctx, text } = r;
+    const color = (p) => LL.PLAYER_COLORS[p.colorIndex];
+    const dim = (a) => { ctx.fillStyle = `rgba(10,10,16,${a})`; ctx.fillRect(0, 0, W, H); };
+    function panel(x, y, w, h, border) {
+      ctx.fillStyle = 'rgba(22,22,32,.94)'; ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = border; ctx.lineWidth = 3; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
+    }
+    function big(str, y, size, fill) {
+      text(str, CX + size / 16, y + size / 16, size, 'rgba(0,0,0,.7)', 'center', 900);
+      text(str, CX, y, size, fill || '#fff', 'center', 900);
+    }
+
+    function hud(race, players) {
+      ctx.fillStyle = '#14141c'; ctx.fillRect(0, 0, W, LL.HUD_H);
+      LL.ranking(race).forEach((car, i) => {
+        const p = players[car.index], x = 8 + i * 318;
+        ctx.fillStyle = color(p).main; ctx.fillRect(x, 6, 28, 28);
+        text(String(i + 1), x + 14, 21, 20, '#101014', 'center', 900);
+        text(car.finished ? 'MAALI' : `${Math.max(1, car.lap)}/${LL.RACE.laps}`, x + 38, 21, 18);
+        text(`viime ${seconds(car.lastLap)}`, x + 112, 13, 12, DIM);
+        text(`paras ${seconds(car.bestLap)}`, x + 112, 28, 12, DIM);
+        if (car.weapon) text(`${LL.WEAPONS[car.weapon].name} ${car.ammo}`, x + 220, 21, 12, ACCENT);
+      });
+    }
+
+    function race(race, players) {
+      for (const car of race.cars) {
+        if (car.finished || race.time < 0) continue;
+        const label = car.missedFor > 0.3 ? 'OIKAISIT! PALAA' : car.wrongFor > 0.6 ? 'VÄÄRÄ SUUNTA' : null;
+        if (!label) continue;
+        const main = color(players[car.index]).main;
+        const x = Math.max(80, Math.min(W - 80, car.x)), y = Math.max(LL.HUD_H + 14, car.y - 26);
+        text(label, x + 1, y + 1, 14, '#000', 'center'); text(label, x, y, 14, main, 'center');
+        if (car.missedFor > 0.3) { // näytä portti, jonka läpi pitää vielä ajaa
+          const g = race.track.gates[car.nextGate];
+          ctx.strokeStyle = main; ctx.lineWidth = 4; ctx.setLineDash([10, 8]);
+          ctx.beginPath();
+          ctx.moveTo(g.x + g.ty * g.left, g.y - g.tx * g.left); ctx.lineTo(g.x - g.ty * g.right, g.y + g.tx * g.right);
+          ctx.stroke(); ctx.setLineDash([]);
+        }
+      }
+      hud(race, players);
+      if (race.time < 0) {
+        const lit = Math.min(3, Math.floor(race.time + 4));
+        panel(CX - 120, 250, 240, 84, '#333');
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = i < lit ? '#ff3b30' : '#3a1a1a';
+          ctx.beginPath(); ctx.arc(CX - 70 + i * 70, 292, 25, 0, 7); ctx.fill();
+        }
+      } else if (race.time < 1) big('AJA!', 292, 90, '#5dfc6a');
+      if (race.firstFinish !== null && !race.over) {
+        const left = Math.ceil(LL.RACE.finishTimeout - (race.time - race.firstFinish));
+        text(`Kisa päättyy: ${left}`, CX, 58, 20, ACCENT, 'center');
+      }
+    }
+
+    function lobby(players, startIn) {
+      dim(0.72);
+      big('LIUKAS&LUIKAS', 105, 84, ACCENT);
+      text(`${LL.RACE.racesPerSeries} kisan sarja, ${LL.RACE.laps} kierrosta kisassa`, CX, 172, 20, DIM, 'center');
+      for (let i = 0; i < 4; i++) {
+        const p = players[i], x = 60 + i * 295, y = 215;
+        panel(x, y, 275, 250, p ? color(p).main : '#444455');
+        if (!p) {
+          text('VAPAA', x + 137, y + 90, 26, '#8a8a9a', 'center');
+          text('Paina X, Enter', x + 137, y + 135, 17, DIM, 'center');
+          text('tai välilyönti', x + 137, y + 160, 17, DIM, 'center');
+          continue;
+        }
+        text(color(p).name, x + 137, y + 35, 26, color(p).main, 'center');
+        ctx.drawImage(r.sprites[p.colorIndex], x + 137 - 70, y + 62, 140, 80);
+        const many = Object.keys(LL.CARS).length > 1;
+        text(many ? `‹ ${LL.CARS[p.carType].name} ›` : LL.CARS[p.carType].name, x + 137, y + 165, 17, '#fff', 'center');
+        const device = p.device.type === 'gamepad' ? 'Ohjain' : p.device.label;
+        text(device, x + 137, y + 190, 13, DIM, 'center');
+        text(p.ready ? 'VALMIS!' : 'Paina uudestaan: valmis', x + 137, y + 222, p.ready ? 22 : 15,
+          p.ready ? '#5dfc6a' : '#fff', 'center');
+      }
+      if (startIn !== null) big(`Lähtö ${Math.ceil(startIn)}`, 510, 44, '#5dfc6a');
+      else text('Peli alkaa, kun kaikki mukana olevat ovat valmiita. Poistu: ympyrä, - tai Q', CX, 510, 17, DIM, 'center');
+      [['Ohjain', 'R2 / X', 'L2 / neliö', 'ympyrä / R1'], ['Nuolet', 'ylös', 'alas', 'Enter'],
+        ['WASD', 'W', 'S', 'välilyönti']].forEach(([name, gas, brake, hand], i) => {
+        const y = 565 + i * 27;
+        text(name, 250, y, 17, ACCENT);
+        text(`kaasu ${gas}`, 370, y, 17); text(`jarru ${brake}`, 580, y, 17); text(`käsijarru ${hand}`, 800, y, 17);
+      });
+      text('F koko näyttö   M äänet   T ajotuntuman säädöt', CX, 670, 16, DIM, 'center');
+    }
+
+    function paused(players) {
+      dim(0.65);
+      big('TAUKO', 270, 80, ACCENT);
+      const lost = players.filter((p) => !p.device.connected);
+      if (lost.length) {
+        text(`Ohjain irti: ${lost.map((p) => color(p).name).join(', ')}. Kytke ja paina nappia.`, CX, 345, 22, '#ff9d5c', 'center');
+      }
+      text('Jatka: Options, askelpalautin tai sarkain', CX, 400, 20, '#fff', 'center');
+      text('Lopeta sarja: ympyrä, - tai Q', CX, 432, 20, DIM, 'center');
+    }
+
+    function results(rows, players, raceNo, canContinue) {
+      const last = raceNo >= LL.RACE.racesPerSeries;
+      dim(0.78);
+      const table = [...players].sort((a, b) => b.points - a.points);
+      if (last) {
+        const winners = table.filter((p) => p.points === table[0].points);
+        big(winners.length > 1 ? 'TASAPELI!' : `${color(winners[0]).name.toUpperCase()} VOITTI SARJAN!`, 90, 52,
+          winners.length > 1 ? ACCENT : color(winners[0]).main);
+      } else big(`KISA ${raceNo}/${LL.RACE.racesPerSeries}`, 90, 56, ACCENT);
+      panel(70, 160, 690, 350, '#444455');
+      text('Kisan tulos', 95, 190, 20, DIM);
+      text('aika', 470, 190, 15, DIM, 'right'); text('paras kierros', 630, 190, 15, DIM, 'right'); text('pisteet', 735, 190, 15, DIM, 'right');
+      rows.forEach((row, i) => {
+        const y = 240 + i * 65;
+        text(`${i + 1}.`, 95, y, 26);
+        ctx.drawImage(r.sprites[row.player.colorIndex], 140, y - 20, 70, 40);
+        text(color(row.player).name, 225, y, 20, color(row.player).main);
+        text(row.car.finished ? seconds(row.car.finishTime) : 'kesken', 470, y, 19, '#fff', 'right');
+        text(seconds(row.car.bestLap), 630, y, 19, '#fff', 'right');
+        text(`+${row.points}`, 735, y, 22, ACCENT, 'right');
+      });
+      panel(790, 160, 420, 350, '#444455');
+      text(last ? 'Lopputulos' : 'Sarjatilanne', 815, 190, 20, DIM);
+      table.forEach((p, i) => {
+        const y = 240 + i * 65;
+        ctx.drawImage(r.sprites[p.colorIndex], 815, y - 20, 70, 40);
+        text(color(p).name, 900, y, 20, color(p).main);
+        text(String(p.points), 1185, y, 28, '#fff', 'right');
+      });
+      if (canContinue) text(`${last ? 'Uusi sarja' : 'Seuraava kisa'}: X, Enter tai välilyönti`, CX, 575, 24, '#fff', 'center');
+    }
+
+    return { race, hud, lobby, paused, results };
+  };
+})(globalThis);

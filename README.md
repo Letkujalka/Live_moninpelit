@@ -5,7 +5,7 @@ Selaimessa toimivia paikallisia moninpelejä vanhojen DOS-klassikoiden hengessä
 
 ## Käynnistys
 
-Avaa `index.html` Chromessa tai Edgessä. Asennusta, palvelinta tai verkkoa ei tarvita.
+Avaa `index.html` selaimessa (Chrome, Edge tai Firefox). Asennusta, palvelinta tai verkkoa ei tarvita.
 Aja ensin **Ohjaintesti**.
 
 | | Näppäimistö 1 | Näppäimistö 2 | PS4/PS5 |
@@ -17,13 +17,26 @@ Aja ensin **Ohjaintesti**.
 
 Pelit päättävät itse, mitä napit tekevät.
 
+## Pelit
+
+**Liukas&Luikas**: luisuva ajopeli 1–4 pelaajalle.
+
+| | Nuolet | WASD | PS4/PS5 |
+|---|---|---|---|
+| Kaasu | ylös | W | R2 tai X |
+| Jarru / peruutus | alas | S | L2 tai neliö |
+| Käsijarru | Enter | välilyönti | ympyrä tai R1 |
+| Tauko | askelpalautin | sarkain | Options |
+
+F = koko näyttö, M = äänet, T = ajotuntuman säädöt.
+
 ## Rakenne
 
 - `index.html`: pelivalikko
 - `ohjaintesti.html`: laitteiden tarkistus
 - `shared/`: pelien yhteinen koodi, `input.js` lukee kaikki ohjaimet
 - `games/<peli>/`: yksi kansio per peli
-- `docs/`: suunnitelmat ja avoimet kysymykset ([ajopeli](docs/ajopeli.md))
+- `docs/`: suunnitelmat ja avoimet kysymykset ([Liukas&Luikas](docs/liukas-luikas.md))
 - `tests/`: `npm test` (Node 22, ei riippuvuuksia)
 
 ## Ohjaimista

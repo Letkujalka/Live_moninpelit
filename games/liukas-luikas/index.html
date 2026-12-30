@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Liukas&amp;Luikas</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0b0e; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #tuning { position: fixed; top: 0; right: 0; width: 300px; height: 100%; box-sizing: border-box; padding: 12px;
+    overflow-y: auto; background: #14141cee; color: #eee; font: 13px/1.35 ui-monospace, Consolas, monospace; }
+  body.tuning canvas { width: calc(100vw - 300px); }
+  #tuning[hidden] { display: none; }
+  #tuning h2 { margin: 0 0 8px; color: #ffd23f; font-size: 17px; }
+  #tuning label { display: block; margin-bottom: 9px; }
+  #tuning b { float: right; }
+  #tuning .changed b { color: #ffd23f; }
+  #tuning input { display: block; width: 100%; margin: 2px 0; }
+  #tuning small { color: #a5a5b5; }
+  #tuning button { font: inherit; padding: 5px 8px; margin: 0 4px 8px 0; }
+  #tuning textarea { width: 100%; height: 110px; box-sizing: border-box; background: #000; color: #9f9; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<aside id="tuning" hidden>
+  <h2>Ajotuntuma</h2>
+  <button class="close">Sulje (T)</button><button class="reset">Oletukset</button><button class="copy">Kopioi</button>
+  <textarea readonly aria-label="Muutetut arvot"></textarea>
+  <div class="list"></div>
+</aside>
+<script src="../../shared/input.js"></script>
+<script src="config.js"></script>
+<script src="track.js"></script>
+<script src="physics.js"></script>
+<script src="race.js"></script>
+<script src="controls.js"></script>
+<script src="render.js"></script>
+<script src="ui.js"></script>
+<script src="audio.js"></script>
+<script src="tuning.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
