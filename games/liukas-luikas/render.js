@@ -220,9 +220,13 @@
       shake = Math.max(0, shake - dt * 14);
     }
 
+    function pose(car, alpha) { // sijainti kahden simulaatioaskeleen välissä
+      return [car.px + (car.x - car.px) * alpha, car.py + (car.y - car.py) * alpha,
+        car.pangle + (car.angle - car.pangle) * alpha];
+    }
+
     function drawCar(car, alpha) {
-      const x = car.px + (car.x - car.px) * alpha, y = car.py + (car.y - car.py) * alpha;
-      const angle = car.pangle + (car.angle - car.pangle) * alpha;
+      const [x, y, angle] = pose(car, alpha);
       ctx.save();
       ctx.globalAlpha = car.finished ? 0.5 : 1;
       ctx.translate(x + 3, y + 3); ctx.rotate(angle);
@@ -264,6 +268,7 @@
       if (race) {
         for (const e of race.entities) if (e.draw && e.layer !== 'air') e.draw(ctx);
         for (const box of race.boxes) LL.drawBox(ctx, box);
+        for (const car of race.cars) LL.drawAim(ctx, car, ...pose(car, alpha), LL.PLAYER_COLORS[car.colorIndex].main);
         for (const car of [...race.cars].sort((a, b) => b.finished - a.finished)) drawCar(car, alpha);
         for (const e of race.entities) if (e.draw && e.layer === 'air') e.draw(ctx);
       }

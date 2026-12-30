@@ -51,15 +51,15 @@
   LL.ICON_COLORS = { k: '#1b1b22', w: '#ffffff', g: '#5fbf24', s: '#7a7a88', y: '#ffd23f', o: '#ff8c1a', r: '#e8413c' };
   LL.WEAPONS = {
     kanuuna: { name: 'Kanuuna', ammo: 2, weight: 1,
-      speed: 420, life: 1.6, radius: 6, recoil: 40, keepSpeed: 0.3, push: 90, spin: 10, safe: 1.5,
+      speed: 420, life: 1.6, radius: 6, balls: 3, fan: 0.13, recoil: 40, keepSpeed: 0.3, push: 90, spin: 10, safe: 1.5,
       icon: ['..kkkk..', '.kkkkkk.', 'kkwwkkkk', 'kkwkkkkk', 'kkkkkkkk', 'kkkkkkkk', '.kkkkkk.', '..kkkk..'] },
-    konekivaari: { name: 'Konekivääri', ammo: 24, weight: 1, interval: 0.08,
-      speed: 560, life: 0.6, radius: 2, spread: 0.07, keepSpeed: 0.93, spin: 0.9,
+    konekivaari: { name: 'Konekivääri', ammo: 36, weight: 1, interval: 0.055,
+      speed: 560, life: 0.6, radius: 3, spread: 0.22, keepSpeed: 0.86, spin: 1.6,
       icon: ['........', 'ssssssss', 'kkkkkkkk', 'kkkkkkkk', '..kk.yy.', '.kk..yy.', '.kk.....', '........'] },
     limapommi: { name: 'Limapommi', ammo: 1, weight: 1,
       range: 170, flight: 0.6, radius: 38, life: 7, sticky: 0.5, slow: 0.35, slowdown: 5,
       icon: ['...kk...', '..gggg..', '.gwgggg.', 'gwgggggg', 'gggggggg', 'gggggggg', '.gg.ggg.', '.g...g..'] },
-    oljy: { name: 'Öljyläikkä', ammo: 2, weight: 1,
+    oljy: { name: 'Öljyläikkä', ammo: 1, weight: 1,
       radius: 20, life: 14, uses: 3, slippery: 0.9, grip: 0.15, spin: 8, safe: 2,
       icon: ['...k....', '..kkk...', '..kkk...', '.kkkkk..', 'kkwkkkk.', 'kkwkkkk.', '.kkkkk..', '..kkk...'] },
     turbo: { name: 'Turbo', ammo: 1, weight: 1,
@@ -70,12 +70,12 @@
   // Aselaatikot
   LL.ITEMS = {
     spots: [0.2, 0.5, 0.8], // vakiopaikat radalla (osuus kierroksesta)
-    respawn: 8, // s, kunnes tyhjennetty vakiopaikka täyttyy
-    catchUpInterval: 5, // s kärjen perään syntyvien laatikoiden välissä
-    catchUpDistance: 90, // näin kauas kärjen taakse
-    catchUpMax: 2, // enintään näin monta kerrallaan
+    respawn: 5, // s, kunnes tyhjennetty vakiopaikka täyttyy
+    catchUpInterval: 3, // s kärjen perään syntyvien laatikoiden välissä
+    catchUpDistance: 35, // näin kauas kärjen taakse (auton pituus on 26)
+    catchUpMax: 3, // enintään näin monta kerrallaan
     catchUpLife: 9, // s, lyhyempi kuin kierrosaika
-    leaderBlock: 0, // %, jolla kärjessä ajavan laatikko on tyhjä
+    leaderBlock: 30, // %, jolla kärjessä ajavan laatikko on tyhjä
     leaderGap: 60, // etumatka, josta alkaen edellinen koskee kärkeä
   };
 

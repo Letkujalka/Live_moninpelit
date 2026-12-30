@@ -208,6 +208,30 @@ test('kanuuna pyörittää ja pysäyttää edellä ajavan', () => {
   assert.equal(race.cars[0].ammo, 1);
 });
 
+test('kanuuna ampuu kolme ammusta viuhkana', () => {
+  const race = arena(1, [500]);
+  fireAll(race, 'kanuuna', 0.1);
+  assert.equal(race.entities.length, 3);
+  assert.equal(new Set(race.entities.map((e) => e.angle)).size, 3);
+});
+
+test('limapommi putoaa tähtäimen osoittamaan paikkaan', () => {
+  const race = arena(1, [500]), [car] = race.cars;
+  Object.assign(car, { vx: 200, forward: 200, weapon: 'limapommi', ammo: 1 });
+  const rings = [];
+  const ctx = new Proxy({}, { get: (_, k) => (k === 'arc' ? (x, y) => rings.push([x, y]) : () => {}), set: () => true });
+  let aimed;
+  LL.stepRace(race, [NONE]);
+  LL.drawAim(ctx, car, car.x, car.y, car.angle, '#fff');
+  aimed = rings.pop();
+  LL.stepRace(race, [{ ...NONE, weapon: true }]);
+  LL.drawAim(ctx, car, car.x, car.y, car.angle, '#fff');
+  assert.equal(rings.length, 0); // tähtäin katoaa heiton jälkeen
+  for (let i = 0; i < 100; i++) LL.stepRace(race, [NONE]);
+  const [pool] = race.entities;
+  assert.ok(Math.hypot(pool.x - aimed[0], pool.y - aimed[1]) < 6);
+});
+
 test('konekivääri ampuu sarjaa pohjassa pidettynä, hidastaa ja loppuu', () => {
   const race = arena(2, [500, 650]), free = arena(1, [650]);
   race.cars[1].vx = free.cars[0].vx = 250;

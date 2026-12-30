@@ -24,8 +24,8 @@
     race.events.push({ type: 'hit', car, force });
   }
 
-  function shoot(race, owner, w, spread, onHit, draw) {
-    const a = owner.angle + (race.random() - 0.5) * spread;
+  function shoot(race, owner, w, offset, onHit, draw) {
+    const a = owner.angle + offset;
     const dx = Math.cos(a), dy = Math.sin(a), speed = w.speed + Math.max(0, owner.forward);
     race.entities.push({
       x: owner.x + dx * 17, y: owner.y + dy * 17, angle: a, life: w.life, layer: 'air',
@@ -70,12 +70,34 @@
     });
   }
 
+  function slimeTarget(car, x, y, angle) {
+    const w = LL.WEAPONS.limapommi, range = w.range + Math.max(0, car.forward) * w.flight;
+    return [Math.max(20, Math.min(LL.WORLD_W - 20, x + Math.cos(angle) * range)),
+      Math.max(LL.HUD_H + 20, Math.min(LL.WORLD_H - 20, y + Math.sin(angle) * range))];
+  }
+  function targetRing(ctx, x, y) {
+    ctx.beginPath(); ctx.arc(x, y, LL.WEAPONS.limapommi.radius, 0, 7);
+    ctx.fillStyle = 'rgba(116,214,47,.16)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(30,80,10,.7)'; ctx.lineWidth = 4; ctx.stroke(); // erottuu myös lumesta
+    ctx.strokeStyle = '#96f050'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  // Limapommin kantajalle näytetään koko ajan, mihin pommi putoaisi.
+  // Keskellä on pelaajan väri, jotta kaksi tähtäintä ei sekoitu.
+  LL.drawAim = function (ctx, car, x, y, angle, color) {
+    if (car.weapon !== 'limapommi') return;
+    const [tx, ty] = slimeTarget(car, x, y, angle);
+    targetRing(ctx, tx, ty);
+    ctx.fillStyle = '#17171b'; ctx.fillRect(tx - 5, ty - 5, 10, 10);
+    ctx.fillStyle = color; ctx.fillRect(tx - 3, ty - 3, 6, 6);
+  };
+
   const fire = {
     kanuuna(race, car, w) {
       sound(race, 'cannon');
       car.vx -= Math.cos(car.angle) * w.recoil;
       car.vy -= Math.sin(car.angle) * w.recoil;
-      shoot(race, car, w, 0, (c, dx, dy) => {
+      // Viuhka: ammukset lähtevät yhtä aikaa, fan on niiden välinen kulma.
+      for (let i = 0; i < w.balls; i++) shoot(race, car, w, (i - (w.balls - 1) / 2) * w.fan, (c, dx, dy) => {
         if (c.safe > 0) return;
         c.safe = w.safe;
         knock(race, c, w.keepSpeed, w.push, dx, dy, w.spin, 220);
@@ -88,7 +110,7 @@
 
     konekivaari(race, car, w) {
       sound(race, 'shot');
-      shoot(race, car, w, w.spread, (c, dx, dy) => {
+      shoot(race, car, w, (race.random() - 0.5) * w.spread, (c, dx, dy) => {
         knock(race, c, w.keepSpeed, 0, dx, dy, w.spin, 40);
       }, function (ctx) {
         ctx.save();
@@ -101,9 +123,7 @@
 
     limapommi(race, car, w) {
       sound(race, 'throw');
-      const x0 = car.x, y0 = car.y, range = w.range + Math.max(0, car.forward) * w.flight;
-      const x1 = Math.max(20, Math.min(LL.WORLD_W - 20, x0 + Math.cos(car.angle) * range));
-      const y1 = Math.max(LL.HUD_H + 20, Math.min(LL.WORLD_H - 20, y0 + Math.sin(car.angle) * range));
+      const x0 = car.x, y0 = car.y, [x1, y1] = slimeTarget(car, x0, y0, car.angle);
       race.entities.push({
         t: 0, layer: 'air',
         step(r, dt) {
@@ -126,8 +146,7 @@
           const high = Math.sin(Math.PI * Math.min(1, this.t));
           blob(ctx, x, y, 6, 'rgba(0,0,0,.3)', 0);
           blob(ctx, x, y - high * 45, 7 + high * 4, '#74d62f', this.t * 20);
-          ctx.strokeStyle = 'rgba(150,240,80,.8)'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(x1, y1, w.radius * 0.7, 0, 7); ctx.stroke();
+          targetRing(ctx, x1, y1);
         },
       });
     },
@@ -204,7 +223,7 @@
       const wanted = active.some((c) => c.dist < at - 40); // joku ehtii vielä ajaa siihen
       if (wanted && leader.lap > 0 && race.boxes.filter((b) => b.catchUp).length < I.catchUpMax) {
         const box = boxAt(race, at, { catchUp: true, life: I.catchUpLife });
-        if (active.every((c) => Math.hypot(c.x - box.x, c.y - box.y) > 40)) {
+        if (active.every((c) => Math.hypot(c.x - box.x, c.y - box.y) > 28)) {
           race.boxes.push(box);
           race.catchUpIn = I.catchUpInterval;
         }

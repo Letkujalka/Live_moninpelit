@@ -39,21 +39,21 @@ oletuksiksi tiedostoon `games/liukas-luikas/config.js`.
 
 | Ase | Panoksia | Vaikutus |
 |---|---|---|
-| Kanuuna | 2 | pyörittää ja pysäyttää, pieni rekyyli |
-| Konekivääri | 24 | sarjatuli pohjassa pitäen, jokainen osuma hidastaa vähän |
-| Limapommi | 1 | heitetään eteen, tahmea lammikko hidastaa muita 7 s |
-| Öljyläikkä | 2 | jää taakse ja pyörittää, kestää kolme osumaa tai 14 s |
+| Kanuuna | 2 x 3 | kolme ammusta viuhkana, osuma pyörittää ja pysäyttää, pieni rekyyli |
+| Konekivääri | 36 | leveä luotisuihku pohjassa pitäen, osumat hidastavat ja heiluttavat |
+| Limapommi | 1 | vihreä ympyrä näyttää putoamispaikan ennen heittoa, tahmea lammikko hidastaa muita 7 s |
+| Öljyläikkä | 1 | jää taakse ja pyörittää, kestää kolme osumaa tai 14 s |
 | Turbo | 1 | 1,5 s lisävauhtia |
 
 Autot eivät hajoa. Kanuunan ja öljyn osuman jälkeen on hetken suoja uudelta pyöritykseltä.
 
 **Laatikot** (`LL.ITEMS`): keltaisia on kolmessa vakiopaikassa, ja niistä kuka tahansa saa aseen.
-Oransseja syntyy kärjen taakse 5 s välein, enintään kaksi kerrallaan ja vain, jos joku on
+Oransseja syntyy aivan kärjen taakse 3 s välein, enintään kolme kerrallaan ja vain, jos joku on
 vielä niiden takana. Ne katoavat ennen kuin kärki ehtii uudelle kierrokselle. Kantaja ei
 voi kerätä toista asetta.
 
 **Kärjessä** on se, joka on edennyt radalla pisimmälle. Säädin *Aseet: kärjen tyhjät %*
-(oletus 0) määrää, kuinka usein kärjen laatikko on tyhjä. Se koskee kärkeä vasta, kun
+(oletus 30) määrää, kuinka usein kärjen laatikko on tyhjä. Se koskee kärkeä vasta, kun
 etumatkaa on yli 60 pikseliä eli reilut kaksi autonmittaa.
 
 ## Laajentaminen
