@@ -1,10 +1,16 @@
-// Pelin runko: aula -> kisa -> tulokset -> seuraava kisa tai uusi sarja.
+// Pelin runko: aula -> kisa -> tulokset -> seuraava rata tai uusi turnaus.
 (function () {
   'use strict';
-  const track = LL.buildTrack(LL.TRACKS[0]);
+  const built = new Map(); // rata lasketaan vasta, kun sitä tarvitaan
+  function getTrack(raceIndex) {
+    const def = LL.seriesTracks()[raceIndex];
+    if (!built.has(def)) built.set(def, LL.buildTrack(def));
+    return built.get(def);
+  }
   const input = GameInput.create({ maxPlayers: 4 });
   const tuning = LL.createTuningPanel(); // ennen piirtoa: lataa tallennetut säädöt
-  const renderer = LL.createRenderer(document.getElementById('game'), track);
+  const renderer = LL.createRenderer(document.getElementById('game'));
+  renderer.setTrack(getTrack(0));
   const ui = LL.createUI(renderer);
   const audio = LL.createAudio();
 
@@ -18,16 +24,17 @@
   function toLobby() {
     screen = 'lobby'; paused = false; race = null; raceNo = 0; startIn = null;
     for (const p of players) { p.ready = false; p.points = 0; }
-    renderer.clear();
+    renderer.setTrack(getTrack(0));
   }
 
   function startRace() {
+    const track = getTrack(raceNo);
     raceNo++;
-    // Sarjan johtaja lähtee viimeisenä, niin kisat pysyvät tasaisina.
+    // Turnauksen johtaja lähtee viimeisenä, niin kisat pysyvät tasaisina.
     const grid = players.map((_, i) => i).sort((a, b) => players[a].points - players[b].points);
     race = LL.createRace(track, players.map((p) => p.carType), grid, { items });
     race.cars.forEach((car, i) => { car.colorIndex = players[i].colorIndex; });
-    renderer.clear();
+    renderer.setTrack(track);
     accumulator = 0;
     screen = 'race';
     audio.tone(330, 0.25, 0.25);

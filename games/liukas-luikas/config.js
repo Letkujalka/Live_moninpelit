@@ -27,10 +27,15 @@
   LL.PHYSICS = Object.fromEntries(LL.TUNING.map((t) => [t.key, t.value]));
 
   // Kertoimia. slowdown: kuinka nopeasti (1/s) ylinopeus karisee alustalla.
+  // road: ajorataa (vinkuu luisussa), loose: pöllyää ja jättää jäljet aina, dust: pölyn väri.
   LL.SURFACES = {
-    asphalt: { label: 'Asfaltti', grip: 1, speed: 1, slowdown: 2 },
-    grass: { label: 'Nurmi', grip: 0.6, speed: 0.66, slowdown: 1.6 },
-    sand: { label: 'Hiekka', grip: 0.5, speed: 0.52, slowdown: 2.4 },
+    asphalt: { label: 'Asfaltti', grip: 1, speed: 1, slowdown: 2, road: true, dust: '225,225,230' },
+    gravel: { label: 'Soratie', grip: 0.78, speed: 0.95, slowdown: 2, road: true, loose: true, dust: '170,140,100' },
+    ice: { label: 'Jää', grip: 0.3, speed: 1, slowdown: 1, road: true, dust: '235,245,255' },
+    grass: { label: 'Nurmi', grip: 0.6, speed: 0.66, slowdown: 1.6, loose: true, dust: '96,84,48' },
+    desert: { label: 'Aavikko', grip: 0.6, speed: 0.66, slowdown: 1.6, loose: true, dust: '205,165,110' },
+    snow: { label: 'Lumi', grip: 0.55, speed: 0.62, slowdown: 1.8, loose: true, dust: '250,252,255' },
+    sand: { label: 'Hiekka', grip: 0.5, speed: 0.52, slowdown: 2.4, loose: true, dust: '222,194,135' },
   };
 
   // Uusi auto = uusi rivi. tune on kertoimia PHYSICS-arvoille, esim.
@@ -75,8 +80,8 @@
   };
 
   LL.RACE = {
-    laps: 5,
-    racesPerSeries: 5,
+    laps: 5, // radalla voi olla oma kierrosmäärä (LL.TRACKS: laps)
+    racesPerSeries: 4, // radat ajetaan LL.TRACKS-järjestyksessä
     points: [10, 7, 4, 2],
     finishTimeout: 20, // s ensimmäisen maaliintulosta
   };

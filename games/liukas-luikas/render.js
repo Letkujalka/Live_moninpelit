@@ -18,30 +18,47 @@
     return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
   }
 
+  // Alustojen värit: (hieno kohina, karkea kohina, x, y) -> [r, g, b]
+  const stripe = (x, y) => (((x + y) >> 5) & 1 ? 7 : 0);
+  const GROUND = {
+    asphalt(f, c) { const g = 74 + f * 9 + c * 6; return [g, g, g + 6]; },
+    gravel(f, c) { const g = f * 20 + c * 14 + (f > 0.95 ? 22 : 0); return [142 + g, 114 + g, 78 + g * 0.8]; },
+    ice(f, c, x, y) { const g = f * 6 + c * 8 + ((x + y * 2) % 37 < 2 ? 22 : 0); return [160 + g, 205 + g, 228 + g * 0.8]; },
+    grass(f, c, x, y) {
+      const g = stripe(x, y) + c * 10 + (f > 0.93 ? 16 : f * 6);
+      return [52 + g * 0.7, 112 + g, 50 + g * 0.5];
+    },
+    desert(f, c, x, y) {
+      const g = f * 9 + c * 9 + Math.sin(y * 0.22 + Math.sin(x * 0.03) * 3) * 5;
+      return [196 + g, 142 + g, 88 + g];
+    },
+    snow(f, c) { const g = f * 7 + c * 8 + (f > 0.97 ? 8 : 0); return [218 + g, 226 + g, 236 + g * 0.6]; },
+    sand(f, c) { const g = f * 16 + c * 10; return [206 + g, 174 + g, 112 + g]; },
+  };
+  // Puut, ja aavikolla kivet
+  const TREES = {
+    grass: { size: 17, color: [34, 88, 40], tint: [0.6, 1, 0.4] },
+    desert: { size: 10, color: [112, 78, 58], tint: [1.6, 1.4, 1.2] },
+    snow: { size: 16, color: [28, 72, 52], tint: [0.5, 0.9, 0.6], snow: true },
+  };
+
   function paintTrack(track) {
     const canvas = makeCanvas(W, H), ctx = canvas.getContext('2d');
     const img = ctx.createImageData(W, H), { pts, dist, near, surface, half } = track;
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const k = y * W + x, fine = hash(x, y), coarse = hash(x >> 2, (y >> 2) + 9999);
-        let c;
-        if (surface[k] === 2) {
+        const key = track.surfaceKeys[surface[k]];
+        let c = GROUND[key](fine, coarse, x, y);
+        if (surface[k] >= 2) {
           const p = pts[near[k]], d = dist[k];
           const along = p.s + (x - p.x) * p.tx + (y - p.y) * p.ty;
           const across = -(x - p.x) * p.ty + (y - p.y) * p.tx;
-          const g = 74 + fine * 9 + coarse * 6;
-          c = [g, g, g + 6];
           if (d > half) c = Math.floor(along / 10) % 2 ? [214, 60, 52] : [232, 230, 222];
-          else if (d > half - 3) c = [215, 214, 205];
+          else if (d > half - 3) c = key === 'gravel' ? [112, 86, 56] : [215, 214, 205];
           else if (along >= 0 && along < 12) {
             c = (Math.floor(along / 6) + Math.floor((across + 600) / 6)) % 2 ? [240, 240, 235] : [24, 24, 28];
           }
-        } else if (surface[k] === 1) {
-          const g = fine * 16 + coarse * 10;
-          c = [206 + g, 174 + g, 112 + g];
-        } else {
-          const g = (((x + y) >> 5) & 1 ? 7 : 0) + coarse * 10 + (fine > 0.93 ? 16 : fine * 6);
-          c = [52 + g * 0.7, 112 + g, 50 + g * 0.5];
         }
         img.data[k * 4] = c[0]; img.data[k * 4 + 1] = c[1]; img.data[k * 4 + 2] = c[2]; img.data[k * 4 + 3] = 255;
       }
@@ -78,15 +95,18 @@
     return canvas;
   }
 
-  function paintTree(seed) {
-    const c = makeCanvas(44, 44), ctx = c.getContext('2d');
+  function paintTree(seed, look) {
+    const c = makeCanvas(44, 44), ctx = c.getContext('2d'), [red, green, blue] = look.color;
     for (let y = 0; y < 44; y++) {
       for (let x = 0; x < 44; x++) {
-        const a = Math.atan2(y - 21, x - 21), r = 17 + Math.sin(a * 5 + seed) * 2 + hash(x + seed * 50, y) * 2;
+        const a = Math.atan2(y - 21, x - 21);
+        const r = look.size + Math.sin(a * 5 + seed) * look.size * 0.12 + hash(x + seed * 50, y) * 2;
         const d = Math.hypot(x - 21, y - 21);
         if (d < r) {
           const l = hash((x >> 1) + seed * 31, y >> 1) * 22 + (42 - x - y) * 0.9;
-          ctx.fillStyle = `rgb(${34 + l * 0.6},${88 + l},${40 + l * 0.4})`;
+          const snow = look.snow && hash((x >> 1) + 7, (y >> 1) + seed) * 40 < 42 - x - y + 22;
+          ctx.fillStyle = snow ? `rgb(${225 + l * 0.5},${235 + l * 0.4},245)`
+            : `rgb(${red + l * look.tint[0]},${green + l * look.tint[1]},${blue + l * look.tint[2]})`;
           ctx.fillRect(x, y, 1, 1);
         }
       }
@@ -115,10 +135,10 @@
     return c;
   }
 
-  LL.createRenderer = function (canvas, track) {
+  LL.createRenderer = function (canvas) {
     const ctx = canvas.getContext('2d');
-    const ground = paintTrack(track);
-    const trees = track.def.trees.map((_, i) => paintTree(i % 4));
+    const painted = new Map(); // valmiiksi piirretyt radat
+    let track, ground, trees, look;
     const sprites = LL.PLAYER_COLORS.map((c, i) => paintCar(c, i));
     const skid = makeCanvas(W * SKID_SCALE, H * SKID_SCALE), skidCtx = skid.getContext('2d');
     skidCtx.scale(SKID_SCALE, SKID_SCALE);
@@ -133,6 +153,19 @@
     }
     let view = { scale: 1, ox: 0, oy: 0 }, scaled = null;
     let particles = [], wheels = new Map(), shake = 0;
+
+    function setTrack(next) {
+      if (!painted.has(next)) {
+        const treeLook = TREES[next.def.ground];
+        painted.set(next, { ground: paintTrack(next), look: treeLook,
+          trees: next.def.trees.map((_, i) => paintTree(i % 4, treeLook)) });
+      }
+      track = next;
+      ({ ground, trees, look } = painted.get(next));
+      scaled = null;
+      clear();
+    }
+    function clear() { skidCtx.clearRect(0, 0, W, H); particles = []; wheels = new Map(); shake = 0; }
 
     // Suurennus kokonaisluvulla terävänä ja siitä pehmeästi näytön kokoon:
     // pikselit pysyvät tasakokoisina myös, kun ikkuna ei ole täysi kerrannainen.
@@ -163,13 +196,13 @@
 
     function effects(race, dt) {
       for (const car of race.cars) {
-        const speed = Math.hypot(car.vx, car.vy), off = car.surface !== 'asphalt';
-        const sliding = car.slip > 55, marks = sliding || (off && speed > 60);
+        const speed = Math.hypot(car.vx, car.vy), surf = LL.SURFACES[car.surface];
+        const sliding = car.slip > 55, marks = sliding || (surf.loose && speed > 60);
         const cos = Math.cos(car.angle), sin = Math.sin(car.angle);
         const now = [-6, 6].map((side) => [car.x - cos * 8 - sin * side, car.y - sin * 8 + cos * side]);
         const old = wheels.get(car);
         if (marks && old) {
-          skidCtx.strokeStyle = off ? 'rgba(70,50,25,.16)' : `rgba(15,15,18,${Math.min(0.45, car.slip / 400)})`;
+          skidCtx.strokeStyle = surf.loose ? (car.surface === 'snow' ? 'rgba(110,130,160,.2)' : 'rgba(70,50,25,.16)') : `rgba(15,15,18,${Math.min(0.45, car.slip / 400)})`;
           now.forEach((p, i) => {
             skidCtx.beginPath(); skidCtx.moveTo(...old[i]); skidCtx.lineTo(...p); skidCtx.stroke();
           });
@@ -179,7 +212,7 @@
           const p = now[Math.random() < 0.5 ? 0 : 1];
           particles.push({ x: p[0], y: p[1], vx: car.vx * 0.15 + (Math.random() - 0.5) * 30,
             vy: car.vy * 0.15 + (Math.random() - 0.5) * 30, life: 0.6, age: 0, size: 4,
-            color: car.surface === 'sand' ? '222,194,135' : car.surface === 'grass' ? '96,84,48' : '225,225,230' });
+            color: surf.dust });
         }
       }
       for (const p of particles) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; }
@@ -241,7 +274,7 @@
       }
       track.def.trees.forEach(([x, y], i) => {
         ctx.fillStyle = 'rgba(0,0,0,.22)';
-        ctx.beginPath(); ctx.arc(x + 5, y + 5, 17, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + look.size * 0.3, y + look.size * 0.3, look.size, 0, 7); ctx.fill();
         ctx.drawImage(trees[i], x - 21, y - 21);
       });
       ctx.setTransform(scale, 0, 0, scale, view.ox, view.oy);
@@ -251,7 +284,7 @@
       ctx, sprites, icons, resize, text, effects, drawWorld,
       frame(draw) { resize(); ctx.save(); draw(); ctx.restore(); },
       shake(v) { shake = Math.min(7, shake + v); },
-      clear() { skidCtx.clearRect(0, 0, W, H); particles = []; wheels = new Map(); shake = 0; },
+      setTrack, clear,
     };
   };
 })(globalThis);

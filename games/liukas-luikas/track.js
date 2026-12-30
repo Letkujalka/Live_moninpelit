@@ -9,12 +9,13 @@
   const STEP = 4; // keskilinjan näytteiden väli
   const KERB = 7;
   const FAR = 64; // etäisyyskartan ulottuma keskilinjasta
-  const SURFACE_KEYS = LL.SURFACE_KEYS = ['grass', 'sand', 'asphalt'];
 
+  // ground, road: LL.SURFACES-avaimet. sand on radan ulkopuolella, ice myös radan päällä.
   // Ajosuunta on pisteiden järjestys, ja maaliviiva on ensimmäisessä pisteessä.
   LL.TRACKS = [
     {
       name: 'Kotirata',
+      ground: 'grass', road: 'asphalt',
       width: 94,
       gates: 14,
       line: [
@@ -38,6 +39,68 @@
         [1250, 330], [1245, 400],
       ],
     },
+    {
+      name: 'Aavikkorata', // nopea, pitkiä kaaria
+      ground: 'desert', road: 'asphalt',
+      width: 104,
+      gates: 14,
+      line: [
+        [700, 112], [480, 112], [280, 120], [135, 190], [85, 340], [115, 510], [230, 620],
+        [390, 620], [510, 520], [590, 400], [700, 330], [815, 390], [890, 520], [1010, 625],
+        [1150, 590], [1205, 440], [1190, 270], [1090, 150], [910, 112],
+      ],
+      sand: [
+        [60, 660, 90, 80], [1240, 680, 90, 70], [1240, 80, 80, 60], [50, 80, 70, 60], [700, 470, 60, 45],
+        [310, 380, 90, 50],
+      ],
+      walls: [[230, 300, 400, 300], [960, 300, 1070, 300], [640, 610, 760, 610]],
+      trees: [
+        [300, 220], [500, 230], [450, 390], [220, 430], [320, 500], [400, 470], [860, 230], [960, 230],
+        [1070, 430], [1010, 490], [940, 400], [570, 670], [830, 670], [700, 545], [610, 540], [800, 560],
+      ],
+    },
+    {
+      name: 'Talvirata', // pitkä serpentiini, jäisiä kohtia
+      ground: 'snow', road: 'asphalt',
+      width: 98,
+      gates: 18,
+      laps: 4,
+      line: [
+        [620, 652], [850, 652], [1070, 640], [1190, 550], [1212, 380], [1185, 200], [1070, 112],
+        [850, 108], [600, 108], [350, 105], [160, 125], [85, 220], [170, 305], [350, 310],
+        [560, 290], [780, 285], [930, 320], [970, 395], [900, 465], [720, 478], [500, 472],
+        [290, 465], [130, 480], [80, 565], [170, 645], [380, 655],
+      ],
+      sand: [],
+      ice: [[1205, 380, 45, 75], [600, 108, 90, 34], [970, 395, 40, 40], [420, 470, 75, 30], [100, 215, 45, 40]],
+      walls: [[330, 205, 480, 205], [680, 195, 830, 195], [300, 388, 520, 388], [660, 382, 800, 382],
+        [330, 562, 480, 562], [720, 565, 880, 565]],
+      trees: [
+        [580, 200], [930, 200], [1010, 210], [1080, 260], [1095, 340], [1090, 430], [1080, 500], [1010, 550],
+        [600, 385], [230, 385], [160, 390], [600, 565], [250, 560], [30, 390], [35, 60], [1245, 80], [1240, 660],
+      ],
+    },
+    {
+      name: 'Metsärata', // kapea ja mutkikas soratie
+      ground: 'grass', road: 'gravel', kerbs: false,
+      width: 88,
+      gates: 16,
+      laps: 4,
+      line: [
+        [700, 655], [480, 655], [250, 645], [115, 580], [80, 420], [85, 230], [170, 115],
+        [285, 165], [310, 310], [335, 450], [430, 525], [525, 450], [540, 290], [590, 155],
+        [700, 108], [800, 180], [820, 330], [855, 460], [940, 520], [1025, 445], [1035, 280],
+        [1070, 145], [1150, 108], [1205, 200], [1208, 400], [1185, 565], [1070, 645], [900, 655],
+      ],
+      sand: [],
+      walls: [[640, 560, 740, 560], [390, 95, 460, 95], [890, 90, 960, 90]],
+      trees: [
+        [195, 240], [190, 340], [205, 430], [220, 530], [170, 500], [310, 560], [410, 180], [425, 260], [415, 350],
+        [430, 420], [470, 160], [500, 90], [660, 230], [690, 320], [645, 400], [720, 430], [680, 490],
+        [600, 540], [780, 540], [920, 170], [930, 260], [920, 350], [945, 420], [1120, 260], [1115, 350],
+        [1115, 450], [1090, 540], [30, 90], [60, 660], [1250, 660], [345, 75], [840, 70],
+      ],
+    },
   ];
 
   function catmull(p0, p1, p2, p3, t) {
@@ -46,7 +109,7 @@
     return [f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])];
   }
 
-  function sampleLine(line) {
+  function sampleLine(line, kerbs) {
     const n = line.length;
     const dense = [];
     for (let i = 0; i < n; i++) {
@@ -77,13 +140,16 @@
     });
     pts.forEach((p, i) => {
       const a = pts[(i + count - 6) % count], b = pts[(i + 6) % count];
-      p.kerb = Math.abs(a.tx * b.ty - a.ty * b.tx) / (12 * STEP) > 1 / 190;
+      p.kerb = kerbs && Math.abs(a.tx * b.ty - a.ty * b.tx) / (12 * STEP) > 1 / 190;
     });
     return { pts, length };
   }
 
   LL.buildTrack = function (def) {
-    const { pts, length } = sampleLine(def.line);
+    const { pts, length } = sampleLine(def.line, def.kerbs !== false);
+    const surfaceKeys = [def.ground, 'sand', def.road, 'ice'];
+    const inside = (list, x, y) => (list || []).some(([cx, cy, rx, ry]) =>
+      ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1);
     const half = def.width / 2;
 
     // Jokaisen pikselin lähin keskilinjan näyte: sama kartta fysiikalle ja piirrolle.
@@ -103,9 +169,8 @@
       for (let x = 0; x < W; x++) {
         const k = y * W + x;
         const edge = half + (near[k] >= 0 && pts[near[k]].kerb ? KERB : 0);
-        if (dist[k] <= edge) surface[k] = 2;
-        else if (def.sand.some(([cx, cy, rx, ry]) =>
-          ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1)) surface[k] = 1;
+        if (dist[k] <= edge) surface[k] = inside(def.ice, x, y) && dist[k] < half - 3 ? 3 : 2;
+        else if (inside(def.sand, x, y)) surface[k] = 1;
       }
     }
 
@@ -141,11 +206,11 @@
       .concat(def.trees.map(([x, y]) => ({ x1: x, y1: y, x2: x, y2: y, r: 7 })));
 
     return {
-      def, pts, length, half, dist, near, surface, gates, grid, obstacles, KERB,
+      def, surfaceKeys, laps: def.laps || LL.RACE.laps, pts, length, half, dist, near, surface, gates, grid, obstacles, KERB,
       surfaceAt(x, y) {
         const cx = Math.max(0, Math.min(W - 1, Math.round(x)));
         const cy = Math.max(0, Math.min(H - 1, Math.round(y)));
-        return SURFACE_KEYS[surface[cy * W + cx]];
+        return surfaceKeys[surface[cy * W + cx]];
       },
       nearest, at,
     };

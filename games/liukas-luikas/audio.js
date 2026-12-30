@@ -99,7 +99,7 @@
           e.osc.frequency.setTargetAtTime(48 + i * 5 + speed * 130 + (on ? car.throttle * 14 : 0), t, 0.05);
           e.filter.frequency.setTargetAtTime(350 + speed * 900, t, 0.05);
           e.gain.gain.setTargetAtTime(on ? 0.05 + car.throttle * 0.04 : 0, t, 0.05);
-          const skid = on && car.surface === 'asphalt' ? Math.max(0, car.slip - 50) / 200 : 0;
+          const skid = on && LL.SURFACES[car.surface].road && !LL.SURFACES[car.surface].loose ? Math.max(0, car.slip - 50) / 200 : 0;
           e.skid.gain.gain.setTargetAtTime(Math.min(0.35, skid), t, 0.04);
         });
       },

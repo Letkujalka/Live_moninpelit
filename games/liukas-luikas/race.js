@@ -40,7 +40,7 @@
         if (car.bestLap === null || car.lastLap < car.bestLap) car.bestLap = car.lastLap;
       }
       car.lapStart = race.time;
-      if (car.lap === LL.RACE.laps) {
+      if (car.lap === race.track.laps) {
         car.finished = true;
         car.weapon = null;
         car.finishTime = race.time;
@@ -131,6 +131,9 @@
     race.over = race.cars.every((c) => c.finished) ||
       (race.firstFinish !== null && race.time - race.firstFinish >= LL.RACE.finishTimeout);
   };
+
+  // Turnauksen radat järjestyksessä; lista alkaa alusta, jos kisoja on enemmän kuin ratoja.
+  LL.seriesTracks = () => Array.from({ length: LL.RACE.racesPerSeries }, (_, i) => LL.TRACKS[i % LL.TRACKS.length]);
 
   // Lisää kisan pisteet pelaajille ja palauttaa tulosrivit sijoitusjärjestyksessä.
   LL.awardPoints = function (race, players) {

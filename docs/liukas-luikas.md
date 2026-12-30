@@ -6,7 +6,7 @@ Ylhäältä kuvattu luisuva ajopeli. Esikuva: Slicks 'n Slide.
 
 - Koko rata yhdellä ruudulla
 - Aseet kerätään radalta. Aulassa ne voi kytkeä pois
-- Yksittäinen sarja: 5 kisaa, 5 kierrosta, pisteet 10/7/4/2, sarjan johtaja lähtee viimeisenä
+- Oletuksena neljän radan turnaus, pisteet 10/7/4/2, turnauksen johtaja lähtee viimeisenä
 - Ei tekoälyautoja
 - Pikselihenkinen ulkoasu, joka on terävä 2K- ja 4K-näytöillä
 - Tärkeintä on tuntuma: sopivasti luisua, ja oikein ajoitettuna auto etenee sulavasti.
@@ -25,6 +25,15 @@ oletuksiksi tiedostoon `games/liukas-luikas/config.js`.
 | luisun kantavan paremmin vauhtia | Vauhti luisussa suuremmaksi |
 | rauhallisemman auton lapsille | Huippunopeus ja Kiihtyvyys pienemmiksi |
 | nurmen hidastavan vähemmän | Nurmi: nopeus suuremmaksi |
+
+## Radat
+
+| Rata | Alusta | Kierroksia | Luonne |
+|---|---|---|---|
+| Kotirata | asfaltti, nurmi | 5 | monipuolinen perusrata |
+| Aavikkorata | asfaltti, aavikko | 5 | leveä ja nopea |
+| Talvirata | asfaltti, lumi, jäälaikkuja | 4 | pitkä serpentiini, jää on hyvin liukas |
+| Metsärata | soratie, nurmi | 4 | kapea ja mutkikas, pito heikompi |
 
 ## Aseet
 
@@ -51,7 +60,8 @@ etumatkaa on yli 60 pikseliä eli reilut kaksi autonmittaa.
 
 - **Auto:** uusi rivi `LL.CARS`-listaan (`config.js`). `tune` on kertoimia perusarvoille. Kun autoja on useita, aulassa voi valita. Kaikki käyttävät toistaiseksi samaa autokuvaa.
 - **Ase:** arvot ja kuvake `LL.WEAPONS`-listaan (`config.js`), käyttäytyminen `fire`-listaan (`weapons.js`). Ammukset, lammikot ja muut kappaleet ovat `race.entities`-listassa.
-- **Rata:** uusi kohta `LL.TRACKS`-listaan (`track.js`): keskilinjan pisteet, leveys, hiekat, vallit ja puut. Ratavalinta puuttuu, peli käyttää ensimmäistä. Testit tarkistavat, etteivät esteet ole radalla.
+- **Rata:** uusi kohta `LL.TRACKS`-listaan (`track.js`): alustat, leveys, keskilinjan pisteet, hiekat, jäät, vallit ja puut. `npm test` tarkistaa jokaisen radan: se mahtuu ruudulle, ei mene itsensä päälle, esteet eivät ole tiellä ja kuski pääsee maaliin. Turnauksen pituus on `LL.RACE.racesPerSeries`.
+- **Alusta:** arvot `LL.SURFACES`-listaan (`config.js`) ja väri `GROUND`-listaan (`render.js`).
 
 ## Tiedostot
 
@@ -64,5 +74,5 @@ etumatkaa on yli 60 pikseliä eli reilut kaksi autonmittaa.
 
 1. Tuntuman hiominen oikeiden pelaajien kanssa
 2. Aseiden tasapaino ja kärjen tyhjien laatikoiden prosentti
-3. Lisää ratoja ja autoja
-4. Myöhemmin: kausi ja virittely, tekoälyautot, rataeditori, jaettu ruutu isoille radoille
+3. Erilaisia autoja
+4. Myöhemmin: ratageneraattori (rata on jo pelkkää dataa, ja testien tarkistukset kelpaavat hylkäämään huonot radat), kausi ja virittely, tekoälyautot, jaettu ruutu isoille radoille

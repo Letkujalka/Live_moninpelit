@@ -26,7 +26,7 @@
         const p = players[car.index], x = 8 + i * 318;
         ctx.fillStyle = color(p).main; ctx.fillRect(x, 6, 28, 28);
         text(String(i + 1), x + 14, 21, 20, '#101014', 'center', 900);
-        text(car.finished ? 'MAALI' : `${Math.max(1, car.lap)}/${LL.RACE.laps}`, x + 38, 21, 18);
+        text(car.finished ? 'MAALI' : `${Math.max(1, car.lap)}/${race.track.laps}`, x + 38, 21, 18);
         text(`viime ${seconds(car.lastLap)}`, x + 112, 13, 12, DIM);
         text(`paras ${seconds(car.bestLap)}`, x + 112, 28, 12, DIM);
         if (car.weapon) {
@@ -60,7 +60,9 @@
       hud(race, players);
       if (race.time < 0) {
         const lit = Math.min(3, Math.floor(race.time + 4));
-        panel(CX - 120, 250, 240, 84, '#333');
+        panel(CX - 260, 135, 520, 205, '#333');
+        big(race.track.def.name.toUpperCase(), 180, 60, ACCENT);
+        text(`${race.track.laps} kierrosta`, CX, 230, 20, '#fff', 'center');
         for (let i = 0; i < 3; i++) {
           ctx.fillStyle = i < lit ? '#ff3b30' : '#3a1a1a';
           ctx.beginPath(); ctx.arc(CX - 70 + i * 70, 292, 25, 0, 7); ctx.fill();
@@ -75,7 +77,7 @@
     function lobby(players, startIn, items) {
       dim(0.72);
       big('LIUKAS&LUIKAS', 105, 84, ACCENT);
-      text(`${LL.RACE.racesPerSeries} kisan sarja, ${LL.RACE.laps} kierrosta kisassa`, CX, 165, 20, DIM, 'center');
+      text(`${LL.RACE.racesPerSeries} radan turnaus: ${LL.seriesTracks().map((t) => t.name).join(', ')}`, CX, 165, 18, DIM, 'center');
       text(`Aseet ${items ? 'PÄÄLLÄ' : 'POIS'} (vaihda: Options, askelpalautin tai sarkain)`, CX, 193, 17, items ? ACCENT : DIM, 'center');
       for (let i = 0; i < 4; i++) {
         const p = players[i], x = 60 + i * 295, y = 215;
@@ -115,7 +117,7 @@
         text(`Ohjain irti: ${lost.map((p) => color(p).name).join(', ')}. Kytke ja paina nappia.`, CX, 345, 22, '#ff9d5c', 'center');
       }
       text('Jatka: Options, askelpalautin tai sarkain', CX, 400, 20, '#fff', 'center');
-      text('Lopeta sarja: ympyrä, - tai Q', CX, 432, 20, DIM, 'center');
+      text('Lopeta turnaus: ympyrä, - tai Q', CX, 432, 20, DIM, 'center');
     }
 
     function results(rows, players, raceNo, canContinue) {
@@ -124,9 +126,9 @@
       const table = [...players].sort((a, b) => b.points - a.points);
       if (last) {
         const winners = table.filter((p) => p.points === table[0].points);
-        big(winners.length > 1 ? 'TASAPELI!' : `${color(winners[0]).name.toUpperCase()} VOITTI SARJAN!`, 90, 52,
+        big(winners.length > 1 ? 'TASAPELI!' : `${color(winners[0]).name.toUpperCase()} VOITTI TURNAUKSEN!`, 90, 52,
           winners.length > 1 ? ACCENT : color(winners[0]).main);
-      } else big(`KISA ${raceNo}/${LL.RACE.racesPerSeries}`, 90, 56, ACCENT);
+      } else big(`${LL.seriesTracks()[raceNo - 1].name.toUpperCase()} ${raceNo}/${LL.RACE.racesPerSeries}`, 90, 56, ACCENT);
       panel(70, 160, 690, 350, '#444455');
       text('Kisan tulos', 95, 190, 20, DIM);
       text('aika', 470, 190, 15, DIM, 'right'); text('paras kierros', 630, 190, 15, DIM, 'right'); text('pisteet', 735, 190, 15, DIM, 'right');
@@ -140,14 +142,14 @@
         text(`+${row.points}`, 735, y, 22, ACCENT, 'right');
       });
       panel(790, 160, 420, 350, '#444455');
-      text(last ? 'Lopputulos' : 'Sarjatilanne', 815, 190, 20, DIM);
+      text(last ? 'Lopputulos' : 'Turnaustilanne', 815, 190, 20, DIM);
       table.forEach((p, i) => {
         const y = 240 + i * 65;
         ctx.drawImage(r.sprites[p.colorIndex], 815, y - 20, 70, 40);
         text(color(p).name, 900, y, 20, color(p).main);
         text(String(p.points), 1185, y, 28, '#fff', 'right');
       });
-      if (canContinue) text(`${last ? 'Uusi sarja' : 'Seuraava kisa'}: X, Enter tai välilyönti`, CX, 575, 24, '#fff', 'center');
+      if (canContinue) text(`${last ? 'Uusi turnaus' : `Seuraavaksi ${LL.seriesTracks()[raceNo].name}`}: X, Enter tai välilyönti`, CX, 575, 24, '#fff', 'center');
     }
 
     return { race, hud, lobby, paused, results };
