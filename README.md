@@ -21,7 +21,7 @@ Pelit päättävät itse, mitä napit tekevät.
 
 ## Pelit
 
-**Liukas&Luikas**: luisuva ajopeli 1–4 pelaajalle, neljän radan turnaus.
+**Liukas&Luikas**: luisuva ajopeli 1–4 pelaajalle, neljän radan turnaus ja kuusi erilaista autoa.
 
 | | Nuolet | WASD | PS4/PS5 |
 |---|---|---|---|

@@ -35,6 +35,20 @@ oletuksiksi tiedostoon `games/liukas-luikas/config.js`.
 | Talvirata | asfaltti, lumi, jäälaikkuja | 4 | pitkä serpentiini, jää on hyvin liukas |
 | Metsärata | soratie, nurmi | 4 | kapea ja mutkikas, pito heikompi |
 
+## Autot
+
+| Auto | Vahvuus | Heikkous |
+|---|---|---|
+| Perusauto | tasainen kaikessa | ei loista missään |
+| Kilpuri | suurin huippunopeus | kiihtyy hitaasti, kevyehkö |
+| Rallikissa | hyvä pito; nurmi, lumi, jää ja sora haittaavat vähemmän | hieman pienempi huippunopeus |
+| Möhkö | painava, tönii muita ja kestää osumia | kääntyy ja kiihtyy hitaammin |
+| Kirppu | kiihtyy ja kääntyy nopeimmin | hyvin kevyt, lentää osumista |
+| Liukuri | säilyttää vauhtinsa luisussa | vähän pitoa |
+
+Auto valitaan aulassa, ja sen voi vaihtaa ratojen välissä. Usea pelaaja saa valita saman.
+Puhtaalla radalla autojen kierrosajat on tasattu muutaman prosentin sisään testikuskilla.
+
 ## Aseet
 
 | Ase | Panoksia | Vaikutus |
@@ -61,7 +75,7 @@ etumatkaa on yli 60 pikseliä eli reilut kaksi autonmittaa.
 
 ## Laajentaminen
 
-- **Auto:** uusi rivi `LL.CARS`-listaan (`config.js`). `tune` on kertoimia perusarvoille. Kun autoja on useita, aulassa voi valita. Kaikki käyttävät toistaiseksi samaa autokuvaa.
+- **Auto:** uusi rivi `LL.CARS`-listaan (`config.js`) ja kori `BODIES`-listaan (`render.js`). `tune` on kertoimia perusarvoille. Auto tulee valikkoon itsestään, ja aulan pylväät lasketaan arvoista.
 - **Ase:** arvot ja kuvake `LL.WEAPONS`-listaan (`config.js`), käyttäytyminen `fire`-listaan ja ulkonäkö `mounts`-listaan (`weapons.js`). Ammukset, lammikot ja muut kappaleet ovat `race.entities`-listassa.
 - **Rata:** uusi kohta `LL.TRACKS`-listaan (`track.js`): alustat, leveys, keskilinjan pisteet, hiekat, jäät, vallit ja puut. `npm test` tarkistaa jokaisen radan: se mahtuu ruudulle, ei mene itsensä päälle, esteet eivät ole tiellä ja kuski pääsee maaliin. Turnauksen pituus on `LL.RACE.racesPerSeries`.
 - **Alusta:** arvot `LL.SURFACES`-listaan (`config.js`) ja väri `GROUND`-listaan (`render.js`).
@@ -77,5 +91,4 @@ etumatkaa on yli 60 pikseliä eli reilut kaksi autonmittaa.
 
 1. Tuntuman hiominen oikeiden pelaajien kanssa
 2. Aseiden tasapaino ja kärjen tyhjien laatikoiden prosentti
-3. Erilaisia autoja
-4. Myöhemmin: ratageneraattori (rata on jo pelkkää dataa, ja testien tarkistukset kelpaavat hylkäämään huonot radat), kausi ja virittely, tekoälyautot, jaettu ruutu isoille radoille
+3. Myöhemmin: ratageneraattori (rata on jo pelkkää dataa, ja testien tarkistukset kelpaavat hylkäämään huonot radat), kausi ja virittely, tekoälyautot, jaettu ruutu isoille radoille

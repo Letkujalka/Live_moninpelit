@@ -75,31 +75,55 @@
       }
     }
 
-    function lobby(players, startIn, items) {
+    // Pylväät lasketaan auton arvoista, joten ne pitävät paikkansa myös säätöjen jälkeen.
+    const STATS = [['nopeus', (c) => c.tune.topSpeed, 0.85, 1.15], ['kiihtyvyys', (c) => c.tune.engine, 0.7, 1.35],
+      ['pito', (c) => (c.tune.grip || 1) * (1 + (c.offroad || 0) * 0.4), 0.65, 1.35], ['paino', (c) => c.mass, 0.4, 1.8]];
+    function stats(car, x, y) {
+      STATS.forEach(([name, value, min, max], i) => {
+        const sx = x + (i % 2) * 128, sy = y + (i >> 1) * 19;
+        const part = Math.max(0.08, Math.min(1, ((value(car) || 1) - min) / (max - min)));
+        text(name, sx, sy, 11, DIM);
+        ctx.fillStyle = '#3a3a4a'; ctx.fillRect(sx + 72, sy - 4, 44, 7);
+        ctx.fillStyle = ACCENT; ctx.fillRect(sx + 72, sy - 4, Math.round(44 * part), 7);
+      });
+    }
+
+    // next = seuraavan radan nimi, kun autoa vaihdetaan turnauksen ratojen välissä
+    function lobby(players, startIn, items, next) {
       dim(0.72);
+      if (next) {
+        big(next.toUpperCase(), 105, 72, ACCENT);
+        text('Seuraava rata. Vaihda autoa vasemmalla ja oikealla.', CX, 170, 20, '#fff', 'center');
+      } else {
       big('LIUKAS&LUIKAS', 105, 84, ACCENT);
       text(`${LL.RACE.racesPerSeries} radan turnaus: ${LL.seriesTracks().map((t) => t.name).join(', ')}`, CX, 165, 18, DIM, 'center');
       text(`Aseet ${items ? 'PÄÄLLÄ' : 'POIS'} (vaihda: Options, ${both('start')})`, CX, 193, 17, items ? ACCENT : DIM, 'center');
+      }
       for (let i = 0; i < 4; i++) {
         const p = players[i], x = 60 + i * 295, y = 215;
         panel(x, y, 275, 250, p ? color(p).main : '#444455');
+        if (!p && next) { text('–', x + 137, y + 125, 26, '#8a8a9a', 'center'); continue; }
         if (!p) {
           text('VAPAA', x + 137, y + 90, 26, '#8a8a9a', 'center');
           text('Liity: paina X,', x + 137, y + 135, 17, DIM, 'center');
           text(both('a'), x + 137, y + 160, 17, DIM, 'center');
           continue;
         }
-        text(color(p).name, x + 137, y + 35, 26, color(p).main, 'center');
-        ctx.drawImage(r.sprites[p.colorIndex], x + 137 - 70, y + 62, 140, 80);
-        const many = Object.keys(LL.CARS).length > 1;
-        text(many ? `‹ ${LL.CARS[p.carType].name} ›` : LL.CARS[p.carType].name, x + 137, y + 165, 17, '#fff', 'center');
-        const device = p.device.type === 'gamepad' ? 'Ohjain' : p.device.label;
-        text(device, x + 137, y + 190, 13, DIM, 'center');
-        text(p.ready ? 'VALMIS!' : 'Paina uudestaan: valmis', x + 137, y + 222, p.ready ? 22 : 15,
+        const car = LL.CARS[p.carType];
+        text(color(p).name, x + 137, y + 25, 22, color(p).main, 'center');
+        ctx.drawImage(r.sprite(p.carType, p.colorIndex), x + 137 - 60, y + 40, 120, 75);
+        if (!p.ready) { text('‹', x + 30, y + 78, 44, '#fff', 'center'); text('›', x + 245, y + 78, 44, '#fff', 'center'); }
+        text(car.name, x + 137, y + 128, 19, '#fff', 'center');
+        text(car.info || '', x + 137, y + 148, 13, DIM, 'center');
+        stats(car, x + 14, y + 170);
+        const device = !p.device.connected ? 'Ohjain irti' : p.device.type === 'gamepad' ? 'Ohjain' : p.device.label;
+        text(device, x + 137, y + 210, 12, DIM, 'center');
+        text(p.ready ? 'VALMIS!' : next ? 'Paina: valmis' : 'Paina uudestaan: valmis', x + 137, y + 232, p.ready ? 22 : 15,
           p.ready ? '#5dfc6a' : '#fff', 'center');
       }
       if (startIn !== null) big(`Lähtö ${Math.ceil(startIn)}`, 510, 44, '#5dfc6a');
-      else text(`Peli alkaa, kun kaikki mukana olevat ovat valmiita. Poistu: ympyrä, ${both('b')}`, CX, 510, 17, DIM, 'center');
+      else text(next ? `Valmis: X, ${both('a')}   Peru: ympyrä, ${both('b')}`
+        : `Peli alkaa, kun kaikki ovat valmiita. Auto: vasen/oikea. Poistu: ympyrä, ${both('b')}`, CX, 510, 17, DIM, 'center');
       [['Ohjain', 'R2 / X', 'L2 / neliö', 'ympyrä / R1', 'L1 / kolmio'],
         ...keyboards.map((k, i) => [i ? 'Näpp. 2' : 'Näpp. 1', k.names.up, k.names.down, k.names.c, k.names.d])].forEach(([name, gas, brake, hand, weapon], i) => {
         const y = 565 + i * 27;
@@ -136,7 +160,7 @@
       rows.forEach((row, i) => {
         const y = 240 + i * 65;
         text(`${i + 1}.`, 95, y, 26);
-        ctx.drawImage(r.sprites[row.player.colorIndex], 140, y - 20, 70, 40);
+        ctx.drawImage(r.sprite(row.car.type, row.player.colorIndex), 143, y - 20, 64, 40);
         text(color(row.player).name, 225, y, 20, color(row.player).main);
         text(row.car.finished ? seconds(row.car.finishTime) : 'kesken', 470, y, 19, '#fff', 'right');
         text(seconds(row.car.bestLap), 630, y, 19, '#fff', 'right');
@@ -146,7 +170,7 @@
       text(last ? 'Lopputulos' : 'Turnaustilanne', 815, 190, 20, DIM);
       table.forEach((p, i) => {
         const y = 240 + i * 65;
-        ctx.drawImage(r.sprites[p.colorIndex], 815, y - 20, 70, 40);
+        ctx.drawImage(r.sprite(p.carType, p.colorIndex), 818, y - 20, 64, 40);
         text(color(p).name, 900, y, 20, color(p).main);
         text(String(p.points), 1185, y, 28, '#fff', 'right');
       });

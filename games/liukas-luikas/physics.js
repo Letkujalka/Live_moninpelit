@@ -18,6 +18,7 @@
     const tune = LL.CARS[type].tune;
     const p = Object.assign({}, LL.PHYSICS);
     for (const k in tune) p[k] *= tune[k];
+    p.slideCarry = Math.min(1, p.slideCarry); // yli 1 kasvattaisi vauhtia luisussa
     return p;
   };
 

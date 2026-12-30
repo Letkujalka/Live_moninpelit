@@ -38,11 +38,21 @@
     sand: { label: 'Hiekka', grip: 0.5, speed: 0.52, slowdown: 2.4, loose: true, dust: '222,194,135' },
   };
 
-  // Uusi auto = uusi rivi. tune on kertoimia PHYSICS-arvoille, esim.
-  //   raskas: { name: 'Raskas', mass: 1.6, tune: { engine: 0.85, grip: 1.15 } },
-  // Kun autoja on useita, aulassa voi valita auton vasemmalla/oikealla.
+  // Uusi auto = uusi rivi, ja ulkonäkö render.js:n BODIES-listaan.
+  // tune: kertoimia PHYSICS-arvoille. mass: painava tönii muita ja kestää osumia.
+  // offroad: 0..1, kuinka suuren osan huonon alustan haitasta auto välttää.
   LL.CARS = {
-    perus: { name: 'Perusauto', mass: 1, tune: {} },
+    perus: { name: 'Perusauto', info: 'Tasainen kaikessa', mass: 1, offroad: 0, tune: {} },
+    kilpuri: { name: 'Kilpuri', info: 'Nopein, kiihtyy hitaasti', mass: 0.85, offroad: 0,
+      tune: { topSpeed: 1.09, engine: 0.78 } },
+    ralli: { name: 'Rallikissa', info: 'Pitää lumella ja nurmella', mass: 1, offroad: 0.45,
+      tune: { topSpeed: 0.97, grip: 1.15 } },
+    mohko: { name: 'Möhkö', info: 'Painava töniä, laiska kääntyä', mass: 1.7, offroad: 0.15,
+      tune: { engine: 0.93, turnRate: 0.9 } },
+    kirppu: { name: 'Kirppu', info: 'Ketterä, mutta lentää osumista', mass: 0.6, offroad: 0,
+      tune: { topSpeed: 0.95, engine: 1.3, turnRate: 1.12 } },
+    liukuri: { name: 'Liukuri', info: 'Luisuu ja säilyttää vauhtinsa', mass: 0.95, offroad: 0,
+      tune: { grip: 0.8, slideCarry: 1.35, turnRate: 1.08 } },
   };
 
   // Aseet. Yhteiset kentät: ammo = panokset, weight = yleisyys laatikoissa,

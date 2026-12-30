@@ -1,4 +1,4 @@
-// Pelin runko: aula -> kisa -> tulokset -> seuraava rata tai uusi turnaus.
+// Pelin runko: aula -> kisa -> tulokset -> auton valinta ja seuraava rata, tai uusi turnaus.
 (function () {
   'use strict';
   const built = new Map(); // rata lasketaan vasta, kun sitä tarvitaan
@@ -42,6 +42,42 @@
     audio.tone(330, 0.25, 0.25);
   }
 
+  // Ratojen välissä voi vaihtaa autoa. Mukaan ei enää liitytä eikä poistuta.
+  function toGarage() {
+    screen = 'garage'; race = null; startIn = null;
+    for (const p of players) { p.ready = false; p.lastDir = null; }
+    renderer.setTrack(getTrack(raceNo));
+  }
+
+  function chooseCar(p) {
+    const { x } = p.device.state;
+    const dir = Math.abs(x) > 0.5 ? Math.sign(x) : 0;
+    // null: suunta oli jo painettuna ruutuun tultaessa, odotetaan vapautusta
+    if (dir && p.lastDir === 0 && !p.ready) {
+      const types = Object.keys(LL.CARS);
+      p.carType = types[(types.indexOf(p.carType) + dir + types.length) % types.length];
+      audio.tone(520, 0.05, 0.1);
+    }
+    if (!dir) p.lastDir = 0;
+    else if (p.lastDir !== null) p.lastDir = dir;
+  }
+
+  function countdown(dt, seconds) {
+    if (!players.length || !players.every((p) => p.ready)) { startIn = null; return; }
+    startIn = startIn === null ? seconds : startIn - dt;
+    if (startIn <= 0) { startIn = null; startRace(); }
+  }
+
+  function updateGarage(dt) {
+    for (const p of players) {
+      if (p.device.pressed.b) p.ready = false;
+      // Irronnut ohjain ei jumita ruutua: kisa alkaa tauolta, jossa kytkentää odotetaan.
+      else if (p.device.pressed.a || !p.device.connected) p.ready = true;
+      chooseCar(p);
+    }
+    countdown(dt, 1);
+  }
+
   function updateLobby(dt) {
     if (anyPressed('start')) items = !items;
     for (const p of [...players]) {
@@ -51,12 +87,7 @@
         players.splice(players.indexOf(p), 1);
       } else if (device.pressed.b) p.ready = false;
       else if (device.pressed.a) p.ready = true;
-      const dir = Math.abs(device.state.x) > 0.5 ? Math.sign(device.state.x) : 0;
-      if (dir && dir !== p.lastDir && !p.ready) {
-        const types = Object.keys(LL.CARS);
-        p.carType = types[(types.indexOf(p.carType) + dir + types.length) % types.length];
-      }
-      p.lastDir = dir;
+      chooseCar(p);
     }
     for (const device of input.joinPressed()) {
       const colorIndex = [0, 1, 2, 3].find((c) => !players.some((p) => p.colorIndex === c));
@@ -64,11 +95,7 @@
       input.rumble(device, 0.6, 150);
       audio.tone(440 + colorIndex * 110, 0.15, 0.2);
     }
-    if (!players.length || !players.every((p) => p.ready)) startIn = null;
-    else {
-      startIn = startIn === null ? 3 : startIn - dt;
-      if (startIn <= 0) { startIn = null; startRace(); }
-    }
+    countdown(dt, 3);
   }
 
   function handleEvents() {
@@ -117,7 +144,7 @@
     // Viive, ettei kaasunapin (X) näpyttely ohita tuloksia.
     if (resultAge < 2 || !anyPressed('a')) return;
     if (raceNo >= LL.RACE.racesPerSeries) toLobby();
-    else startRace();
+    else toGarage();
   }
 
   function frame(now) {
@@ -126,6 +153,7 @@
     last = now;
     input.poll();
     if (screen === 'lobby') updateLobby(dt);
+    else if (screen === 'garage') updateGarage(dt);
     else if (screen === 'race') updateRace(dt);
     else updateResults(dt);
 
@@ -133,6 +161,7 @@
     renderer.frame(() => {
       renderer.drawWorld(race, paused ? 1 : accumulator / LL.DT);
       if (screen === 'lobby') ui.lobby(players, startIn, items);
+      else if (screen === 'garage') ui.lobby(players, startIn, items, LL.seriesTracks()[raceNo].name);
       else if (screen === 'race') {
         ui.race(race, players);
         if (paused) ui.paused(players);

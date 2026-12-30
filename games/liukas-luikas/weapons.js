@@ -18,8 +18,9 @@
   // Osuma jarruttaa ja pyörittää. car.safe estää heti perään tulevan uuden pyörityksen.
   function knock(race, car, keepSpeed, push, dirX, dirY, spin, force) {
     const mass = LL.CARS[car.type].mass;
-    car.vx = car.vx * keepSpeed + dirX * push / mass;
-    car.vy = car.vy * keepSpeed + dirY * push / mass;
+    const keep = Math.max(0, 1 - (1 - keepSpeed) / mass);
+    car.vx = car.vx * keep + dirX * push / mass;
+    car.vy = car.vy * keep + dirY * push / mass;
     car.spin += randomSign(race) * spin / mass;
     race.events.push({ type: 'hit', car, force });
   }
@@ -256,6 +257,9 @@
   LL.gripUnder = function (car) {
     if (car.air > 0) return { grip: 0, speed: 9, slowdown: 0 };
     const s = Object.assign({ engine: 1 }, LL.SURFACES[car.surface]);
+    const offroad = LL.CARS[car.type].offroad || 0;
+    s.grip += (1 - s.grip) * offroad;
+    s.speed += (1 - s.speed) * offroad;
     if (car.boost > 0) { s.speed *= LL.WEAPONS.turbo.topSpeed; s.engine *= LL.WEAPONS.turbo.engine; }
     if (car.oil > 0) s.grip *= LL.WEAPONS.oljy.grip;
     if (car.slime > 0) { s.speed *= LL.WEAPONS.limapommi.slow; s.slowdown = LL.WEAPONS.limapommi.slowdown; }

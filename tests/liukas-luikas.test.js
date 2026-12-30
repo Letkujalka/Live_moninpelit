@@ -368,3 +368,34 @@ for (const tr of tracks) test(`${tr.def.name}: neljän kisa aseilla menee maalii
     t.diagnostic(`siemen ${seed}: ${pickups} asetta, voittoaika ${race.firstFinish.toFixed(0)} s`);
   }
 });
+
+// Autot
+for (const type of Object.keys(LL.CARS)) test(`${LL.CARS[type].name}: pääsee kierroksen, ja vauhti pysyy lähellä perusautoa`, () => {
+  const time = (kind) => {
+    const race = run(LL.createRace({ ...track, laps: 1 }, [kind]), (c) => bot(c, 75, 230), 60);
+    assert.ok(race.cars[0].finished);
+    return race.cars[0].finishTime;
+  };
+  assert.ok(Math.abs(time(type) / time('perus') - 1) < 0.08);
+});
+
+test('Rallikissa kulkee nurmella perusautoa nopeammin, asfaltilla ei', () => {
+  const speed = (type, surface) => {
+    const car = LL.createCar(type, { x: 0, y: 0, angle: 0 });
+    car.surface = surface;
+    for (let t = 0; t < 6; t += LL.DT) LL.stepCar(car, { ...NONE, throttle: 1 }, LL.gripUnder(car), LL.DT);
+    return car.forward;
+  };
+  assert.ok(speed('ralli', 'grass') > speed('perus', 'grass') * 1.1);
+  assert.ok(speed('ralli', 'asphalt') < speed('perus', 'asphalt'));
+});
+
+test('painava auto kestää kanuunan osuman paremmin kuin kevyt', () => {
+  const spun = (type) => {
+    const race = arena(2, [500, 600]);
+    race.cars[1].type = type;
+    fireAll(race, 'kanuuna', 1);
+    return Math.abs(race.cars[1].angle);
+  };
+  assert.ok(spun('mohko') < spun('perus') && spun('perus') < spun('kirppu'));
+});

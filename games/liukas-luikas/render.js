@@ -115,23 +115,69 @@
   }
 
   const DIGITS = ['010110010010111', '111001111100111', '111001011001111', '101101111001001'];
-  function paintCar(color, number) {
-    const c = makeCanvas(28, 16), ctx = c.getContext('2d');
-    const r = (f, x, y, w, h) => { ctx.fillStyle = f; ctx.fillRect(x, y, w, h); };
-    r('#17171b', 3, 0, 6, 16); // takapyörät
-    r(color.dark, 1, 2, 26, 12);
-    r(color.main, 1, 3, 26, 10);
-    r(color.main, 27, 5, 1, 6);
-    r(color.light, 2, 3, 24, 1);
-    r(color.dark, 0, 2, 2, 12); // takasiipi
-    r('#1c2733', 17, 4, 3, 8); // tuulilasi
-    r('#7fb0cc', 18, 5, 1, 3);
-    r('#1c2733', 6, 4, 2, 8); // takalasi
-    r('#fff6c0', 26, 3, 1, 2); r('#fff6c0', 26, 11, 1, 2);
-    r('#f4f2ea', 9, 4, 7, 8);
-    ctx.fillStyle = '#17171b';
+  // Autojen korit: r(väri, x, y, leveys, korkeus), keula oikealle, perusala 28 x 16.
+  // Palauttaa numerokyltin paikan. Uusi auto ilman omaa koria näyttää perusautolta.
+  const DARK = '#17171b', GLASS = '#1c2733', SHINE = '#7fb0cc', LAMP = '#fff6c0', WHITE = '#f4f2ea';
+  const BODIES = {
+    perus(r, c) {
+      r(DARK, 3, 0, 6, 16); // takapyörät
+      r(c.dark, 1, 2, 26, 12); r(c.main, 1, 3, 26, 10); r(c.main, 27, 5, 1, 6); r(c.light, 2, 3, 24, 1);
+      r(c.dark, 0, 2, 2, 12); // takasiipi
+      r(GLASS, 17, 4, 3, 8); r(SHINE, 18, 5, 1, 3); r(GLASS, 6, 4, 2, 8);
+      r(LAMP, 26, 3, 1, 2); r(LAMP, 26, 11, 1, 2);
+      return [9, 4];
+    },
+    kilpuri(r, c) { // formula: kapea runko ja isot siivet
+      r(DARK, 2, -1, 7, 18); r(DARK, 18, 1, 6, 14);
+      r(c.dark, 0, 1, 3, 14); r(c.light, 1, 1, 1, 14);
+      r(c.dark, 3, 4, 20, 8); r(c.main, 3, 5, 25, 6); r(c.main, 6, 3, 11, 10); r(c.light, 7, 3, 9, 1);
+      r(c.dark, 26, 1, 3, 14); r(c.light, 28, 1, 1, 14);
+      r(GLASS, 16, 6, 5, 4); r(SHINE, 19, 7, 1, 2);
+      return [8, 4];
+    },
+    ralli(r, c) { // tiikeriraidat, korvat ja lisävalot
+      r(DARK, 2, -1, 7, 18); r(DARK, 18, -1, 6, 18);
+      r(c.dark, 1, 1, 26, 14); r(c.main, 1, 2, 26, 12); r(c.light, 2, 2, 24, 1);
+      for (const x of [2, 5]) { r(DARK, x, 2, 1, 4); r(DARK, x, 10, 1, 4); }
+      r(GLASS, 16, 3, 3, 10); r(SHINE, 17, 4, 1, 3);
+      r(c.dark, 20, 2, 3, 3); r(c.dark, 20, 11, 3, 3); r('#ff9fb0', 21, 3, 1, 1); r('#ff9fb0', 21, 12, 1, 1);
+      r(DARK, 26, 3, 1, 10); for (const y of [3, 6, 9, 12]) r(LAMP, 27, y, 1, 2);
+      return [8, 4];
+    },
+    mohko(r, c) { // avolava
+      r(DARK, 1, -2, 7, 20); r(DARK, 19, -2, 6, 20);
+      r(c.dark, -1, 0, 29, 16); r(c.main, 0, 1, 28, 14);
+      r('#4a3826', 1, 3, 9, 10); for (const y of [5, 8, 11]) r('#33261a', 1, y, 9, 1); // lava
+      r(c.light, 11, 1, 16, 1); r(GLASS, 19, 2, 3, 12); r(SHINE, 20, 3, 1, 4);
+      r('#c9ccd6', 28, 1, 2, 14); r(LAMP, 27, 2, 1, 3); r(LAMP, 27, 11, 1, 3);
+      return [11, 4];
+    },
+    kirppu(r, c) { // lyhyt ja pyöreä, täpliä
+      r(DARK, 4, 0, 5, 16);
+      r(c.dark, 5, 1, 18, 14); r(c.dark, 3, 3, 22, 10); r(c.main, 5, 2, 18, 12); r(c.main, 4, 4, 21, 8);
+      r(c.light, 7, 2, 13, 1); r(GLASS, 17, 4, 3, 8); r(SHINE, 18, 5, 1, 3);
+      r(DARK, 6, 3, 2, 2); r(DARK, 6, 11, 2, 2); r(DARK, 21, 3, 1, 1); r(DARK, 21, 12, 1, 1);
+      r(LAMP, 23, 4, 2, 2); r(LAMP, 23, 10, 2, 2);
+      return [9, 4];
+    },
+    liukuri(r, c) { // matala, pitkä konepelti, iso takasiipi ja raidat
+      r(DARK, 3, 0, 6, 16);
+      r(c.dark, 1, 2, 27, 12); r(c.main, 2, 3, 26, 10); r(c.light, 4, 3, 22, 1);
+      r(WHITE, 2, 6, 26, 1); r(WHITE, 2, 9, 26, 1);
+      r(GLASS, 14, 4, 3, 8); r(SHINE, 15, 5, 1, 3);
+      r(DARK, -1, 0, 3, 16); r(c.light, 0, 0, 1, 16);
+      r(LAMP, 27, 3, 1, 2); r(LAMP, 27, 11, 1, 2);
+      return [6, 4];
+    },
+  };
+  const CAR_W = 32, CAR_H = 20; // kuvan koko: kori ja 2 pikselin reuna
+  function paintCar(type, colorIndex) {
+    const c = makeCanvas(CAR_W, CAR_H), ctx = c.getContext('2d');
+    const r = (f, x, y, w, h) => { ctx.fillStyle = f; ctx.fillRect(x + 2, y + 2, w, h); };
+    const [px, py] = (BODIES[type] || BODIES.perus)(r, LL.PLAYER_COLORS[colorIndex]);
+    r(WHITE, px, py, 7, 8);
     // Numero luetaan auton keulan osoittaessa oikealle.
-    [...DIGITS[number]].forEach((b, i) => { if (b === '1') ctx.fillRect(11 + (i % 3), 5 + Math.floor(i / 3), 1, 1); });
+    [...DIGITS[colorIndex]].forEach((b, i) => { if (b === '1') r(DARK, px + 2 + (i % 3), py + 1 + Math.floor(i / 3), 1, 1); });
     return c;
   }
 
@@ -139,7 +185,11 @@
     const ctx = canvas.getContext('2d');
     const painted = new Map(); // valmiiksi piirretyt radat
     let track, ground, trees, look;
-    const sprites = LL.PLAYER_COLORS.map((c, i) => paintCar(c, i));
+    const sprites = {};
+    function sprite(type, colorIndex) {
+      const key = `${type}/${colorIndex}`;
+      return (sprites[key] = sprites[key] || paintCar(type, colorIndex));
+    }
     const skid = makeCanvas(W * SKID_SCALE, H * SKID_SCALE), skidCtx = skid.getContext('2d');
     skidCtx.scale(SKID_SCALE, SKID_SCALE);
     skidCtx.lineWidth = 3;
@@ -248,7 +298,7 @@
         ctx.fillStyle = '#ff8c1a'; ctx.fillRect(-14 - len, -4, len, 8);
         ctx.fillStyle = '#fff09a'; ctx.fillRect(-14 - len * 0.55, -2, len * 0.55, 4);
       }
-      ctx.drawImage(sprites[car.colorIndex], -14, -8);
+      ctx.drawImage(sprite(car.type, car.colorIndex), -CAR_W / 2, -CAR_H / 2);
       LL.drawMount(ctx, car, time);
       if (car.slime > 0) {
         ctx.fillStyle = '#74d62f';
@@ -290,7 +340,7 @@
     }
 
     return {
-      ctx, sprites, icons, resize, text, effects, drawWorld,
+      ctx, sprite, icons, resize, text, effects, drawWorld,
       frame(draw) { resize(); ctx.save(); draw(); ctx.restore(); },
       shake(v) { shake = Math.min(7, shake + v); },
       setTrack, clear,

@@ -97,7 +97,8 @@
         engines.forEach((e, i) => {
           const car = cars[i], on = car && !car.finished;
           const speed = on ? Math.abs(car.forward) / 330 : 0;
-          e.osc.frequency.setTargetAtTime(48 + i * 5 + speed * 130 + (on ? car.throttle * 14 : 0), t, 0.05);
+          const pitch = on ? 1 / Math.sqrt(LL.CARS[car.type].mass) : 1; // painava murisee, kevyt pörisee
+          e.osc.frequency.setTargetAtTime((48 + i * 5 + speed * 130 + (on ? car.throttle * 14 : 0)) * pitch, t, 0.05);
           e.filter.frequency.setTargetAtTime(350 + speed * 900, t, 0.05);
           e.gain.gain.setTargetAtTime(on ? 0.05 + car.throttle * 0.04 : 0, t, 0.05);
           const skid = on && LL.SURFACES[car.surface].road && !LL.SURFACES[car.surface].loose ? Math.max(0, car.slip - 50) / 200 : 0;
