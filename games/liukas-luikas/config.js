@@ -17,7 +17,7 @@
     ['slideCarry', 0.7, 0, 1, 0.05, 'Vauhti luisussa', '1 = luisu ei syö vauhtia, 0 = syö paljon'],
     ['turnRate', 4.7, 1, 8, 0.1, 'Kääntyvyys', 'Kääntymisnopeus'],
     ['highSpeedSteer', 0.25, 0, 0.8, 0.05, 'Vakaus vauhdissa', 'Paljonko ohjaus jäykistyy huippunopeudessa'],
-    ['turnResponse', 15, 2, 30, 1, 'Ohjauksen herkkyys', 'Kuinka nopeasti auto vastaa rattiin'],
+    ['turnResponse', 12, 2, 30, 1, 'Ohjauksen herkkyys', 'Kuinka nopeasti auto vastaa rattiin'],
     ['steerSpeed', 8, 1, 20, 0.5, 'Ratin nopeus', 'Pehmentää näppäimistön ohjausta'],
     ['handbrakeGrip', 0.35, 0.05, 1, 0.05, 'Käsijarrun pito', 'Pidosta jäljellä käsijarrulla'],
     ['handbrakeTurn', 1.3, 1, 2.5, 0.05, 'Käsijarrun kääntö', 'Kääntyvyyden kerroin käsijarrulla'],
@@ -47,6 +47,7 @@
 
   // Aseet. Yhteiset kentät: ammo = panokset, weight = yleisyys laatikoissa,
   // interval = sarjatulen väli (ilman sitä yksi painallus on yksi laukaus),
+  // passive = vaikuttaa ilman laukaisua, holdTime = s, jonka jälkeen ase katoaa,
   // icon = 8x8 kuva (kirjaimet: LL.ICON_COLORS). Käyttäytyminen on weapons.js:ssä.
   LL.ICON_COLORS = { k: '#1b1b22', w: '#ffffff', g: '#5fbf24', s: '#7a7a88', y: '#ffd23f', o: '#ff8c1a', r: '#e8413c' };
   LL.WEAPONS = {
@@ -65,6 +66,9 @@
     turbo: { name: 'Turbo', ammo: 1, weight: 1,
       duration: 1.5, topSpeed: 1.4, engine: 2.2,
       icon: ['r...r...', 'rr..rr..', 'orr.orr.', 'yorryorr', 'yorryorr', 'orr.orr.', 'rr..rr..', 'r...r...'] },
+    puskurit: { name: 'Puskurit', ammo: 3, weight: 1, passive: true, holdTime: 12,
+      push: 270, flight: 0.5, spin: 5, safe: 1.5,
+      icon: ['yy....yy', 'ks....sk', 'ksrrrrsk', 'ksrrrrsk', 'ksrrrrsk', 'ksrrrrsk', 'ks....sk', 'yy....yy'] },
   };
 
   // Aselaatikot

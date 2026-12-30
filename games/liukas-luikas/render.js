@@ -197,7 +197,7 @@
     function effects(race, dt) {
       for (const car of race.cars) {
         const speed = Math.hypot(car.vx, car.vy), surf = LL.SURFACES[car.surface];
-        const sliding = car.slip > 55, marks = sliding || (surf.loose && speed > 60);
+        const sliding = car.slip > 55, marks = car.air <= 0 && (sliding || (surf.loose && speed > 60));
         const cos = Math.cos(car.angle), sin = Math.sin(car.angle);
         const now = [-6, 6].map((side) => [car.x - cos * 8 - sin * side, car.y - sin * 8 + cos * side]);
         const old = wheels.get(car);
@@ -225,14 +225,17 @@
         car.pangle + (car.angle - car.pangle) * alpha];
     }
 
-    function drawCar(car, alpha) {
+    function drawCar(car, alpha, time) {
       const [x, y, angle] = pose(car, alpha);
       ctx.save();
       ctx.globalAlpha = car.finished ? 0.5 : 1;
-      ctx.translate(x + 3, y + 3); ctx.rotate(angle);
+      const jump = car.air > 0 ? Math.sin(Math.PI * Math.min(1, car.air / LL.WEAPONS.puskurit.flight)) : 0;
+      const shadow = 3 + jump * 16;
+      ctx.translate(x + shadow, y + shadow); ctx.rotate(angle);
       ctx.fillStyle = 'rgba(0,0,0,.3)';
       ctx.fillRect(-13, -7, 26, 14);
-      ctx.rotate(-angle); ctx.translate(-3, -3); ctx.rotate(angle);
+      ctx.rotate(-angle); ctx.translate(-shadow, -shadow); ctx.rotate(angle);
+      ctx.scale(1 + jump * 0.4, 1 + jump * 0.4);
       ctx.fillStyle = '#17171b';
       for (const side of [-6.5, 6.5]) {
         ctx.save();
@@ -246,6 +249,7 @@
         ctx.fillStyle = '#fff09a'; ctx.fillRect(-14 - len * 0.55, -2, len * 0.55, 4);
       }
       ctx.drawImage(sprites[car.colorIndex], -14, -8);
+      LL.drawMount(ctx, car, time);
       if (car.slime > 0) {
         ctx.fillStyle = '#74d62f';
         for (const [bx, by, s] of [[-10, -6, 5], [-3, 2, 6], [6, -5, 5], [9, 3, 4]]) ctx.fillRect(bx, by, s, s);
@@ -269,7 +273,7 @@
         for (const e of race.entities) if (e.draw && e.layer !== 'air') e.draw(ctx);
         for (const box of race.boxes) LL.drawBox(ctx, box);
         for (const car of race.cars) LL.drawAim(ctx, car, ...pose(car, alpha), LL.PLAYER_COLORS[car.colorIndex].main);
-        for (const car of [...race.cars].sort((a, b) => b.finished - a.finished)) drawCar(car, alpha);
+        for (const car of [...race.cars].sort((a, b) => b.finished - a.finished)) drawCar(car, alpha, race.time);
         for (const e of race.entities) if (e.draw && e.layer === 'air') e.draw(ctx);
       }
       for (const p of particles) {

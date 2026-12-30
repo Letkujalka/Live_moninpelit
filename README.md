@@ -29,7 +29,7 @@ Pelit päättävät itse, mitä napit tekevät.
 | Ase | - | Q | L1 tai kolmio |
 | Tauko | askelpalautin | sarkain | Options |
 
-Aseet kerätään laatikoista: kanuuna, konekivääri, limapommi, öljyläikkä ja turbo. Aulassa tauko-nappi kytkee aseet päälle tai pois.
+Aseet kerätään laatikoista: kanuuna, konekivääri, limapommi, öljyläikkä, turbo ja puskurit. Auton päällä näkyy, mikä ase on käytössä. Aulassa tauko-nappi kytkee aseet päälle tai pois.
 
 F = koko näyttö, M = äänet, T = ajotuntuman säädöt.
 

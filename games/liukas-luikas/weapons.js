@@ -58,7 +58,7 @@
         this.life -= dt;
         this.age += dt;
         for (const c of r.cars) {
-          if (!c.finished && Math.hypot(c.x - x, c.y - y) < w.radius + 5 && onTouch(c, this)) this.uses--;
+          if (!c.finished && c.air <= 0 && Math.hypot(c.x - x, c.y - y) < w.radius + 5 && onTouch(c, this)) this.uses--;
         }
         this.dead = this.life <= 0 || this.uses <= 0;
       },
@@ -81,9 +81,70 @@
     ctx.strokeStyle = 'rgba(30,80,10,.7)'; ctx.lineWidth = 4; ctx.stroke(); // erottuu myös lumesta
     ctx.strokeStyle = '#96f050'; ctx.lineWidth = 2; ctx.stroke();
   }
-  // Limapommin kantajalle näytetään koko ajan, mihin pommi putoaisi.
-  // Keskellä on pelaajan väri, jotta kaksi tähtäintä ei sekoitu.
+  // Konekiväärin kantama ja hajonta: katkoviiva keskellä, kiilan reunat himmeinä.
+  function gunSight(ctx, car, x, y, angle, color) {
+    const w = LL.WEAPONS.konekivaari, length = w.speed * w.life;
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(angle);
+    const side = Math.sin(w.spread / 2) * length;
+    ctx.fillStyle = 'rgba(255,240,150,.10)';
+    ctx.beginPath(); ctx.moveTo(17, 0); ctx.lineTo(length, -side); ctx.lineTo(length, side); ctx.fill();
+    ctx.setLineDash([9, 7]);
+    for (const [style, width] of [['rgba(0,0,0,.45)', 4], [color, 2]]) {
+      ctx.strokeStyle = style; ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(19, 0); ctx.lineTo(length, 0); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Aseen näkyvä osa auton päällä. Piirretään auton koordinaatistoon: keula on +x.
+  const mounts = {
+    kanuuna(ctx) {
+      ctx.fillStyle = '#17171b'; ctx.fillRect(-7, -5, 10, 10); ctx.fillRect(0, -3, 17, 6);
+      ctx.fillStyle = '#5b5b68'; ctx.fillRect(-5, -4, 6, 3); ctx.fillRect(1, -2, 14, 2);
+      ctx.fillStyle = '#8a8a99'; ctx.fillRect(14, -4, 3, 8);
+    },
+    konekivaari(ctx) {
+      ctx.fillStyle = '#17171b'; ctx.fillRect(-7, -4, 11, 8);
+      ctx.fillStyle = '#7a7a88'; ctx.fillRect(3, -3, 14, 2); ctx.fillRect(3, 1, 14, 2);
+      ctx.fillStyle = '#ffd23f'; ctx.fillRect(-5, 3, 6, 4); // patruunavyö
+    },
+    limapommi(ctx, car, time) {
+      const r = 6 + Math.sin(time * 7) * 0.7;
+      blob(ctx, -1, 0, r + 1.5, '#2c6e14', 0);
+      blob(ctx, -1, 0, r, '#74d62f', 0);
+      ctx.fillStyle = '#d6ff9a'; ctx.fillRect(-4, -4, 3, 2);
+    },
+    oljy(ctx) {
+      ctx.fillStyle = '#121218'; ctx.fillRect(-21, -7, 11, 14);
+      ctx.fillStyle = '#8d93a8'; ctx.fillRect(-20, -6, 9, 12);
+      ctx.fillStyle = '#121218'; ctx.fillRect(-20, -3, 9, 1); ctx.fillRect(-20, 2, 9, 1);
+      ctx.fillStyle = '#ff8c1a'; ctx.fillRect(-18, -2, 5, 4);
+    },
+    turbo(ctx) {
+      for (const y of [-6, 2]) {
+        ctx.fillStyle = '#17171b'; ctx.fillRect(-19, y - 1, 15, 6);
+        ctx.fillStyle = '#e8413c'; ctx.fillRect(-15, y, 10, 4);
+        ctx.fillStyle = '#ffd23f'; ctx.fillRect(-18, y, 3, 4);
+      }
+    },
+    puskurit(ctx, car) {
+      if (car.hold < 2 && Math.floor(car.hold * 8) % 2) return; // vilkkuu ennen katoamista
+      for (const [x, tip] of [[13, 17], [-17, -19]]) {
+        ctx.fillStyle = '#17171b'; ctx.fillRect(x - 1, -11, 6, 22);
+        ctx.fillStyle = '#c9ccd6'; ctx.fillRect(x, -10, 4, 20);
+        ctx.fillStyle = '#ffd23f'; for (const y of [-9, -2, 5]) ctx.fillRect(tip, y, 2, 4);
+      }
+    },
+  };
+  LL.drawMount = function (ctx, car, time) {
+    if (mounts[car.weapon]) mounts[car.weapon](ctx, car, time);
+  };
+
+  // Tähtäin näkyy koko ajan, kun ase on autossa. Limapommi: putoamispaikka, ja
+  // keskellä on pelaajan väri, jotta kaksi tähtäintä ei sekoitu.
   LL.drawAim = function (ctx, car, x, y, angle, color) {
+    if (car.weapon === 'konekivaari') gunSight(ctx, car, x, y, angle, color);
     if (car.weapon !== 'limapommi') return;
     const [tx, ty] = slimeTarget(car, x, y, angle);
     targetRing(ctx, tx, ty);
@@ -173,12 +234,27 @@
       car.boost = w.duration;
     },
   };
+  // Puskurit: törmäyksessä toinen auto lentää. Jos molemmilla on puskurit, molemmat lentävät.
+  LL.bumperHits = function (race, a, b) {
+    const w = LL.WEAPONS.puskurit;
+    const throws = [[a, b], [b, a]].filter(([owner, target]) => owner.weapon === 'puskurit' && target.safe <= 0);
+    for (const [owner, target] of throws) {
+      const dx = target.x - owner.x, dy = target.y - owner.y, d = Math.hypot(dx, dy) || 1;
+      target.safe = w.safe;
+      target.air = w.flight;
+      knock(race, target, 0.4, w.push, dx / d, dy / d, w.spin, 180);
+      sound(race, 'boing');
+      if (--owner.ammo <= 0) owner.weapon = null;
+    }
+  };
+
   for (const key in fire) {
     LL.WEAPONS[key].fire = (race, car) => fire[key](race, car, LL.WEAPONS[key]);
   }
 
   // Alusta ja auton tilapäiset vaikutukset yhdessä.
   LL.gripUnder = function (car) {
+    if (car.air > 0) return { grip: 0, speed: 9, slowdown: 0 };
     const s = Object.assign({ engine: 1 }, LL.SURFACES[car.surface]);
     if (car.boost > 0) { s.speed *= LL.WEAPONS.turbo.topSpeed; s.engine *= LL.WEAPONS.turbo.engine; }
     if (car.oil > 0) s.grip *= LL.WEAPONS.oljy.grip;
@@ -234,7 +310,7 @@
       box.age += dt;
       if (box.catchUp && box.age > box.life) box.dead = true;
       // Aseen kantaja ajaa laatikon ohi, joten se jää muille.
-      const car = active.find((c) => !c.weapon && Math.hypot(c.x - box.x, c.y - box.y) < 20);
+      const car = active.find((c) => !c.weapon && c.air <= 0 && Math.hypot(c.x - box.x, c.y - box.y) < 20);
       if (!car || box.dead) continue;
       box.dead = true;
       if (box.spot) { box.spot.box = null; box.spot.wait = I.respawn; }
@@ -245,6 +321,7 @@
       } else {
         car.weapon = pickWeapon(race);
         car.ammo = LL.WEAPONS[car.weapon].ammo;
+        car.hold = LL.WEAPONS[car.weapon].holdTime || Infinity;
         car.reload = 0;
         car.notice = { text: LL.WEAPONS[car.weapon].name, time: 1.3 };
         sound(race, 'pickup');

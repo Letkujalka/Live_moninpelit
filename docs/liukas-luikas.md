@@ -44,8 +44,11 @@ oletuksiksi tiedostoon `games/liukas-luikas/config.js`.
 | Limapommi | 1 | vihreä ympyrä näyttää putoamispaikan ennen heittoa, tahmea lammikko hidastaa muita 7 s |
 | Öljyläikkä | 1 | jää taakse ja pyörittää, kestää kolme osumaa tai 14 s |
 | Turbo | 1 | 1,5 s lisävauhtia |
+| Puskurit | 3 | toimivat itsestään: törmäyksessä toinen auto lentää; katoavat 12 sekunnissa |
 
-Autot eivät hajoa. Kanuunan ja öljyn osuman jälkeen on hetken suoja uudelta pyöritykseltä.
+Ase näkyy auton päällä koko ajan. Konekiväärillä ja limapommilla on tähtäin.
+
+Autot eivät hajoa. Kanuunan, öljyn ja puskurien osuman jälkeen on hetken suoja uudelta pyöritykseltä.
 
 **Laatikot** (`LL.ITEMS`): keltaisia on kolmessa vakiopaikassa, ja niistä kuka tahansa saa aseen.
 Oransseja syntyy aivan kärjen taakse 3 s välein, enintään kolme kerrallaan ja vain, jos joku on
@@ -59,7 +62,7 @@ etumatkaa on yli 60 pikseliä eli reilut kaksi autonmittaa.
 ## Laajentaminen
 
 - **Auto:** uusi rivi `LL.CARS`-listaan (`config.js`). `tune` on kertoimia perusarvoille. Kun autoja on useita, aulassa voi valita. Kaikki käyttävät toistaiseksi samaa autokuvaa.
-- **Ase:** arvot ja kuvake `LL.WEAPONS`-listaan (`config.js`), käyttäytyminen `fire`-listaan (`weapons.js`). Ammukset, lammikot ja muut kappaleet ovat `race.entities`-listassa.
+- **Ase:** arvot ja kuvake `LL.WEAPONS`-listaan (`config.js`), käyttäytyminen `fire`-listaan ja ulkonäkö `mounts`-listaan (`weapons.js`). Ammukset, lammikot ja muut kappaleet ovat `race.entities`-listassa.
 - **Rata:** uusi kohta `LL.TRACKS`-listaan (`track.js`): alustat, leveys, keskilinjan pisteet, hiekat, jäät, vallit ja puut. `npm test` tarkistaa jokaisen radan: se mahtuu ruudulle, ei mene itsensä päälle, esteet eivät ole tiellä ja kuski pääsee maaliin. Turnauksen pituus on `LL.RACE.racesPerSeries`.
 - **Alusta:** arvot `LL.SURFACES`-listaan (`config.js`) ja väri `GROUND`-listaan (`render.js`).
 

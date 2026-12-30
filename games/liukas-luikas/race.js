@@ -17,8 +17,8 @@
         index: i, lap: 0, nextGate: 0, passed: 0, lapStart: 0, lastLap: null, bestLap: null,
         finished: false, finishTime: null, missedFor: 0, wrongFor: 0,
         dist: 0, // edetty matka lähtöviivalta, sijoitukset lasketaan tästä
-        weapon: null, ammo: 0, weaponHeld: false, reload: 0, notice: null,
-        boost: 0, oil: 0, slime: 0, safe: 0, // vaikutusten jäljellä oleva aika
+        weapon: null, ammo: 0, hold: Infinity, weaponHeld: false, reload: 0, notice: null,
+        boost: 0, oil: 0, slime: 0, safe: 0, air: 0, // vaikutusten jäljellä oleva aika
       }));
     cars.forEach((c) => { c.dist = -(34 + order.indexOf(c.index) * 34); });
     // events: edellisen tyhjennyksen jälkeiset tapahtumat äänille ja tehosteille
@@ -90,15 +90,17 @@
     }
 
     for (const car of race.cars) {
-      const ctl = race.time < 0 ? IDLE : car.finished ? FINISHED : controls[car.index];
+      const ctl = race.time < 0 || car.air > 0 ? IDLE : car.finished ? FINISHED : controls[car.index];
       car.surface = race.track.surfaceAt(car.x, car.y);
       LL.stepCar(car, ctl, LL.gripUnder(car), dt);
-      for (const k of ['boost', 'oil', 'slime', 'safe', 'reload']) car[k] = Math.max(0, car[k] - dt);
+      if (car.air > 0 && car.air <= dt) race.events.push({ type: 'land', car });
+      for (const k of ['air', 'boost', 'oil', 'slime', 'safe', 'reload']) car[k] = Math.max(0, car[k] - dt);
       if (car.notice && (car.notice.time -= dt) <= 0) car.notice = null;
       // Peruutuksen sijaan maaliin tullut auto pysähtyy.
       if (car.finished && car.forward <= 0) { car.vx = 0; car.vy = 0; }
+      if (car.weapon && (car.hold -= dt) <= 0) car.weapon = null;
       const weapon = LL.WEAPONS[car.weapon];
-      if (weapon && ctl.weapon && (weapon.interval ? car.reload <= 0 : !car.weaponHeld)) {
+      if (weapon && !weapon.passive && ctl.weapon && (weapon.interval ? car.reload <= 0 : !car.weaponHeld)) {
         car.ammo--;
         car.reload = weapon.interval || 0;
         weapon.fire(race, car);
@@ -107,12 +109,13 @@
       car.weaponHeld = ctl.weapon;
     }
 
-    // Maaliin tulleet ovat haamuja, etteivät ne ole muiden tiellä.
-    const active = race.cars.filter((c) => !c.finished);
+    // Maaliin tulleet ovat haamuja, etteivät ne ole muiden tiellä. Ilmassa lentävä menee yli.
+    const active = race.cars.filter((c) => !c.finished && c.air <= 0);
     for (let i = 0; i < active.length; i++) {
       for (let j = i + 1; j < active.length; j++) {
         const force = LL.collideCars(active[i], active[j]);
         if (force > 25) race.events.push({ type: 'bump', force, cars: [active[i], active[j]] });
+        if (force > 10) LL.bumperHits(race, active[i], active[j]);
       }
     }
     for (const car of race.cars) {

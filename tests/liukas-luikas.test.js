@@ -272,6 +272,43 @@ test('turbo ylittää tavallisen huippunopeuden hetkeksi', () => {
   assert.ok(top > LL.PHYSICS.topSpeed * 1.15);
 });
 
+test('puskurit lennättävät toisen auton, kuluvat osumasta ja vanhenevat', () => {
+  const race = arena(2, [500, 540]), [owner, other] = race.cars;
+  Object.assign(owner, { vx: 200, weapon: 'puskurit', ammo: 3, hold: 12 });
+  let flew = false;
+  for (let t = 0; t < 1; t += LL.DT) {
+    LL.stepRace(race, [{ ...NONE, weapon: true }, NONE]);
+    flew = flew || other.air > 0;
+  }
+  assert.ok(flew);
+  assert.equal(other.air, 0);
+  assert.equal(owner.ammo, 2);
+  assert.ok(other.x - 540 > 80, `lensi ${other.x - 540}`);
+  assert.ok(Math.abs(owner.angle) < 0.5); // omistaja ei pyöri
+  for (let t = 0; t < 12; t += LL.DT) LL.stepRace(race, [NONE, NONE]);
+  assert.equal(owner.weapon, null);
+});
+
+test('kun molemmilla on puskurit, molemmat lentävät', () => {
+  const race = arena(2, [500, 540]);
+  race.cars[0].vx = 200;
+  race.cars.forEach((c) => Object.assign(c, { weapon: 'puskurit', ammo: 1 }));
+  let both = false;
+  for (let i = 0; i < 40; i++) { LL.stepRace(race, [NONE, NONE]); both = both || race.cars.every((c) => c.air > 0); }
+  assert.ok(both);
+  assert.ok(race.cars.every((c) => c.weapon === null));
+});
+
+test('jokaisella aseella on kuvake ja näkyvä osa auton päällä', () => {
+  for (const [weapon, w] of Object.entries(LL.WEAPONS)) {
+    assert.ok(w.icon.length === 8 && w.icon.every((row) => /^[.kwgsyor]{8}$/.test(row)), weapon);
+    let drawn = 0;
+    const ctx = new Proxy({}, { get: () => () => { drawn++; }, set: () => true });
+    LL.drawMount(ctx, { weapon, hold: 5 }, 0);
+    assert.ok(drawn > 0, weapon);
+  }
+});
+
 test('laatikko syntyy kärjen taakse vain, jos joku on sen takana', () => {
   const make = (gap) => {
     const race = arena(2, [1000, 1000 - gap]);

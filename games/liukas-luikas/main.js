@@ -76,6 +76,7 @@
       else if (e.type === 'lap') audio.tone(880, 0.12, 0.15);
       else if (e.type === 'finish') { audio.tone(784, 0.5, 0.2); audio.tone(1175, 0.7, 0.15); }
       else if (e.type === 'sound') audio.effect(e.name);
+      else if (e.type === 'land') { audio.bump(110); renderer.shake(2); }
       else if (e.type === 'hit') {
         audio.bump(e.force);
         renderer.shake(e.force / 80);
