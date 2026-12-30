@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Ohjaintesti</title>
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<main>
+  <p><a href="index.html">← Pelit</a></p>
+  <h1>Ohjaintesti</h1>
+  <p>Ohjain tulee näkyviin, kun painat siitä jotain nappia. Liity: X, Enter tai välilyönti. Poistu: ympyrä, - tai Q.</p>
+  <p class="dim">Kokeile myös, toimivatko nuolet ja WASD yhtä aikaa: moni näppäimistö hukkaa osan samanaikaisista painalluksista.</p>
+  <div id="devices" class="grid"></div>
+</main>
+<script src="shared/input.js"></script>
+<script>
+  const COLORS = ['#ff4d4d', '#4da6ff', '#5ddc6a', '#ffd23f'];
+  const input = GameInput.create({ maxPlayers: 4 });
+  const root = document.getElementById('devices');
+  const cards = new Map();
+
+  function el(parent, tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return parent.appendChild(e);
+  }
+
+  function createCard(device) {
+    const card = el(root, 'section', 'card');
+    const c = { card, title: el(card, 'h2'), info: el(card, 'div', 'dim'),
+      warn: el(card, 'div', 'warn'), meters: {}, buttons: {} };
+    for (const name of device.type === 'gamepad' ? ['x', 'y', 'lt', 'rt'] : ['x', 'y']) {
+      const label = el(card, 'label', '', name.toUpperCase());
+      const m = el(label, 'meter');
+      m.min = name.length === 1 ? -1 : 0;
+      m.max = 1;
+      c.meters[name] = m;
+    }
+    const names = device.type === 'gamepad' ? GameInput.BUTTONS : ['a', 'b', 'start'];
+    for (const b of names) c.buttons[b] = el(card, 'span', 'btn', b.toUpperCase());
+    return c;
+  }
+
+  function draw(device) {
+    if (!cards.has(device.id)) cards.set(device.id, createCard(device));
+    const c = cards.get(device.id);
+    const n = input.players.indexOf(device);
+    c.card.classList.toggle('joined', n >= 0);
+    c.card.classList.toggle('off', !device.connected);
+    if (n >= 0) c.card.style.setProperty('--player', COLORS[n]);
+    c.title.textContent = n >= 0 ? 'Pelaaja ' + (n + 1) : 'Ei mukana';
+    c.info.textContent = device.label;
+    c.warn.textContent = !device.connected ? 'Yhteys katkesi'
+      : device.standard === false ? 'Selain ei tunnista asettelua, napit voivat olla väärin. Kokeile Chromea tai Edgeä.' : '';
+    for (const k in c.meters) c.meters[k].value = device.state[k];
+    for (const k in c.buttons) c.buttons[k].classList.toggle('on', device.state[k]);
+  }
+
+  function frame() {
+    input.poll();
+    for (const d of [...input.players]) if (d.pressed.b) input.leave(d);
+    for (const d of input.joinPressed()) input.rumble(d, 0.7, 200);
+    input.devices.forEach(draw);
+    requestAnimationFrame(frame);
+  }
+  frame();
+</script>
+</body>
+</html>

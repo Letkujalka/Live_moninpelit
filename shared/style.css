@@ -1,0 +1,16 @@
+:root { color-scheme: dark; --bg:#101014; --panel:#1c1c24; --text:#eee; --dim:#a5a5b5; --accent:#ffd23f; }
+* { box-sizing: border-box; }
+body { margin:0; padding:2rem; background:var(--bg); color:var(--text); font:18px/1.5 ui-monospace,Consolas,monospace; }
+main { max-width:1100px; margin:auto; }
+h1 { color:var(--accent); }
+a { color:var(--accent); }
+.dim { color:var(--dim); }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:1rem; }
+.card { background:var(--panel); border:2px solid #333342; padding:1rem; overflow-wrap:anywhere; }
+.card h2 { margin:0 0 .5rem; font-size:1.1rem; }
+.card.joined { border-color:var(--player); }
+.card.off { opacity:.45; }
+.warn { color:#ff9d5c; }
+meter { width:100%; }
+.btn { display:inline-block; padding:0 .4rem; margin:.1rem; border:1px solid #555; color:var(--dim); }
+.btn.on { background:var(--accent); color:#000; }
