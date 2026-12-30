@@ -11,8 +11,10 @@ Aja ensin **Ohjaintesti**.
 | | Näppäimistö 1 | Näppäimistö 2 | PS4/PS5 |
 |---|---|---|---|
 | Suunta | nuolet | WASD | vasen tatti / ristiohjain |
-| A (liity) | Enter | välilyönti | X |
+| A (hyväksy, liity) | Enter | E | X |
 | B (poistu) | - | Q | ympyrä |
+| C (pelin oma) | Enter | Q | neliö |
+| D (pelin oma) | välilyönti | E | kolmio |
 | Start | askelpalautin | sarkain | Options |
 
 Pelit päättävät itse, mitä napit tekevät.
@@ -25,11 +27,13 @@ Pelit päättävät itse, mitä napit tekevät.
 |---|---|---|---|
 | Kaasu | ylös | W | R2 tai X |
 | Jarru / peruutus | alas | S | L2 tai neliö |
-| Käsijarru | Enter | välilyönti | ympyrä tai R1 |
-| Ase | - | Q | L1 tai kolmio |
+| Käsijarru | Enter | Q | ympyrä tai R1 |
+| Ase | välilyönti | E | L1 tai kolmio |
 | Tauko | askelpalautin | sarkain | Options |
 
 Aseet kerätään laatikoista: kanuuna, konekivääri, limapommi, öljyläikkä, turbo ja puskurit. Auton päällä näkyy, mikä ase on käytössä. Aulassa tauko-nappi kytkee aseet päälle tai pois.
+
+Näppäimistön näppäimet voi vaihtaa: paina pelissä N.
 
 F = koko näyttö, M = äänet, T = ajotuntuman säädöt.
 

@@ -4,6 +4,7 @@ Paikallisia moninpelejä selaimeen, yksi näyttö, 2–4 pelaajaa. Testit: `npm 
 
 - Pelien pitää toimia avaamalla HTML-tiedosto suoraan (`file://`): ei ES-moduuleja, `fetch`-kutsuja, CDN-latauksia eikä käännösvaihetta.
 - Ohjaimet luetaan vain `shared/input.js`:n kautta. Peli ei saa olettaa, millä laitteella pelaaja pelaa.
+- Näppäimistön näppäimet ovat pelaajan vaihdettavissa: näytä ne `input.keyboards[i].names`-nimillä, älä kirjoita niitä tekstiin.
 - Älä käytä Ctrl-, Alt- tai Shift-näppäimiä peliohjaukseen.
 - Peli menee tauolle, jos pelaajan ohjain irtoaa.
 - Simulaatio kiinteällä aika-askeleella, jotta näytön virkistystaajuus ei muuta pelattavuutta.

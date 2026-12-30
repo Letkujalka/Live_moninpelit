@@ -11,7 +11,8 @@
   const tuning = LL.createTuningPanel(); // ennen piirtoa: lataa tallennetut säädöt
   const renderer = LL.createRenderer(document.getElementById('game'));
   renderer.setTrack(getTrack(0));
-  const ui = LL.createUI(renderer);
+  const ui = LL.createUI(renderer, input.keyboards);
+  const keyPanel = LL.createKeyPanel(input);
   const audio = LL.createAudio();
 
   let screen = 'lobby', paused = false, items = true;
@@ -19,7 +20,8 @@
   let race = null, raceNo = 0, rows = [];
   let startIn = null, resultAge = 0, accumulator = 0, last = performance.now();
 
-  const anyPressed = (button) => players.some((p) => p.device.pressed[button]);
+  // Valikoissa kelpaa mikä tahansa laite, myös sellainen, jolla ei pelata.
+  const anyPressed = (button) => [...input.devices.values()].some((d) => d.pressed[button]);
 
   function toLobby() {
     screen = 'lobby'; paused = false; race = null; raceNo = 0; startIn = null;
@@ -146,6 +148,7 @@
     audio.unlock();
     if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
     if (e.code === 'KeyT') tuning.toggle();
+    else if (e.code === 'KeyN') { if (keyPanel.toggle() && screen === 'race') paused = true; }
     else if (e.code === 'KeyM') audio.toggleMute();
     else if (e.code === 'KeyF') {
       const done = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();

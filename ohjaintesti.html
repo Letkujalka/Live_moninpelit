@@ -10,7 +10,7 @@
 <main>
   <p><a href="index.html">← Pelit</a></p>
   <h1>Ohjaintesti</h1>
-  <p>Ohjain tulee näkyviin, kun painat siitä jotain nappia. Liity: X, Enter tai välilyönti. Poistu: ympyrä, - tai Q.</p>
+  <p>Ohjain tulee näkyviin, kun painat siitä jotain nappia. Liity: X, Enter tai E. Poistu: ympyrä, - tai Q.</p>
   <p class="dim">Kokeile myös, toimivatko nuolet ja WASD yhtä aikaa: moni näppäimistö hukkaa osan samanaikaisista painalluksista.</p>
   <div id="devices" class="grid"></div>
 </main>
@@ -39,7 +39,7 @@
       m.max = 1;
       c.meters[name] = m;
     }
-    const names = device.type === 'gamepad' ? GameInput.BUTTONS : ['a', 'b', 'start'];
+    const names = device.type === 'gamepad' ? GameInput.BUTTONS : ['a', 'b', 'c', 'd', 'start'];
     for (const b of names) c.buttons[b] = el(card, 'span', 'btn', b.toUpperCase());
     return c;
   }

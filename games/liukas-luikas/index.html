@@ -11,6 +11,15 @@
     overflow-y: auto; background: #14141cee; color: #eee; font: 13px/1.35 ui-monospace, Consolas, monospace; }
   body.tuning canvas { width: calc(100vw - 300px); }
   #tuning[hidden] { display: none; }
+  #keys { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 18px 24px;
+    background: #14141cf5; border: 3px solid #ffd23f; color: #eee; font: 16px/1.4 ui-monospace, Consolas, monospace; }
+  #keys[hidden] { display: none; }
+  #keys h2 { margin: 0 0 8px; color: #ffd23f; font-size: 22px; }
+  #keys td { padding: 3px 10px 3px 0; }
+  #keys button { font: inherit; padding: 5px 10px; }
+  #keys td button { width: 190px; background: #2a2a38; color: #fff; border: 1px solid #666; }
+  #keys td button.waiting { background: #ffd23f; color: #000; }
+  #keys .message { min-height: 1.4em; color: #ffd23f; max-width: 540px; }
   #tuning h2 { margin: 0 0 8px; color: #ffd23f; font-size: 17px; }
   #tuning label { display: block; margin-bottom: 9px; }
   #tuning b { float: right; }
@@ -29,6 +38,12 @@
   <textarea readonly aria-label="Muutetut arvot"></textarea>
   <div class="list"></div>
 </aside>
+<aside id="keys" hidden>
+  <h2>Näppäimet</h2>
+  <table></table>
+  <p class="message"></p>
+  <button class="close">Valmis (N)</button> <button class="reset">Palauta oletukset</button>
+</aside>
 <script src="../../shared/input.js"></script>
 <script src="config.js"></script>
 <script src="track.js"></script>
@@ -40,6 +55,7 @@
 <script src="ui.js"></script>
 <script src="audio.js"></script>
 <script src="tuning.js"></script>
+<script src="keys.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

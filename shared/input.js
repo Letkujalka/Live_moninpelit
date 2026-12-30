@@ -15,19 +15,30 @@
   const BUTTONS = ['a', 'b', 'c', 'd', 'l1', 'r1', 'start'];
   const DEADZONE = 0.15;
 
-  // Ctrl, Alt ja Shift puuttuvat tarkoituksella: Ctrl+W sulkee välilehden ja
-  // viisi Shiftin painallusta avaa Windowsin alas jäävät näppäimet.
-  // Avaimet ovat KeyboardEvent.code-arvoja; Slash on suomalaisen näppäimistön "-".
+  // Näppäimistön toiminnot: a = hyväksy, b = peru, c ja d = pelin omat toiminnot, start = tauko.
+  // Arvo on [KeyboardEvent.code, näytettävä nimi]. Slash on suomalaisen näppäimistön "-".
+  // Valikon a/b ja pelin c/d eivät ole käytössä yhtä aikaa, joten ne voivat olla sama näppäin.
   const KEYBOARDS = [
-    { id: 'kb1', label: 'Näppäimistö: nuolet',
-      up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
-      a: 'Enter', b: 'Slash', start: 'Backspace' },
-    { id: 'kb2', label: 'Näppäimistö: WASD',
-      up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD',
-      a: 'Space', b: 'KeyQ', start: 'Tab' },
+    { id: 'kb1', label: 'Näppäimistö: nuolet', keys: {
+      up: ['ArrowUp', 'ylös'], down: ['ArrowDown', 'alas'], left: ['ArrowLeft', 'vasen'], right: ['ArrowRight', 'oikea'],
+      a: ['Enter', 'Enter'], b: ['Slash', '-'], c: ['Enter', 'Enter'], d: ['Space', 'välilyönti'],
+      start: ['Backspace', 'askelpalautin'] } },
+    { id: 'kb2', label: 'Näppäimistö: WASD', keys: {
+      up: ['KeyW', 'W'], down: ['KeyS', 'S'], left: ['KeyA', 'A'], right: ['KeyD', 'D'],
+      a: ['KeyE', 'E'], b: ['KeyQ', 'Q'], c: ['KeyQ', 'Q'], d: ['KeyE', 'E'],
+      start: ['Tab', 'sarkain'] } },
   ];
-  const GAME_KEYS = new Set(KEYBOARDS.flatMap(
-    (k) => [k.up, k.down, k.left, k.right, k.a, k.b, k.start]));
+  const STORAGE_KEY = 'moninpelit.keys';
+  // Ctrl+W sulkee välilehden, ja viisi Shiftin painallusta avaa Windowsin alas jäävät näppäimet.
+  const FORBIDDEN = /^(Control|Shift|Alt|Meta|OS|Escape|CapsLock|F\d)/;
+  const KEY_NAMES = { Space: 'välilyönti', Enter: 'Enter', NumpadEnter: 'Num Enter', Backspace: 'askelpalautin',
+    Tab: 'sarkain', ArrowUp: 'ylös', ArrowDown: 'alas', ArrowLeft: 'vasen', ArrowRight: 'oikea' };
+
+  function keyName(code, key) {
+    if (KEY_NAMES[code]) return KEY_NAMES[code];
+    if (code.startsWith('Numpad')) return 'Num ' + (key && key.length === 1 ? key : code.slice(6));
+    return key && key.length === 1 ? key.toUpperCase() : code;
+  }
 
   function emptyState() {
     const s = { x: 0, y: 0, lt: 0, rt: 0 };
@@ -45,9 +56,7 @@
     const s = emptyState();
     s.x = (isDown(map.right) ? 1 : 0) - (isDown(map.left) ? 1 : 0);
     s.y = (isDown(map.down) ? 1 : 0) - (isDown(map.up) ? 1 : 0);
-    s.a = isDown(map.a);
-    s.b = isDown(map.b);
-    s.start = isDown(map.start);
+    for (const b of ['a', 'b', 'c', 'd', 'start']) s[b] = isDown(map[b]);
     return s;
   }
 
@@ -77,8 +86,62 @@
     const devices = new Map();
     const players = [];
 
+    // Näppäimet: codes[toiminto] luetaan, names[toiminto] näytetään pelaajalle.
+    const keyboards = KEYBOARDS.map((k) => ({ id: k.id, label: k.label, codes: {}, names: {} }));
+    let gameKeys = new Set();
+    let storage = opts.storage;
+    try { storage = storage || root.localStorage; } catch (e) { /* selain estää tallennuksen */ }
+
+    function applyKeys(saved) {
+      keyboards.forEach((k, i) => {
+        for (const action in KEYBOARDS[i].keys) {
+          const own = saved && saved[k.id] && saved[k.id][action];
+          const [code, name] = Array.isArray(own) && own.every((v) => typeof v === 'string')
+            ? own : KEYBOARDS[i].keys[action];
+          k.codes[action] = code;
+          k.names[action] = name;
+        }
+      });
+      gameKeys = new Set(keyboards.flatMap((k) => Object.values(k.codes)));
+    }
+    let stored = null;
+    try { stored = JSON.parse(storage.getItem(STORAGE_KEY)); } catch (e) { /* ei tallennettuja */ }
+    applyKeys(stored);
+
+    function saveKeys() {
+      const all = {};
+      for (const k of keyboards) {
+        all[k.id] = {};
+        for (const action in k.codes) all[k.id][action] = [k.codes[action], k.names[action]];
+      }
+      try { storage.setItem(STORAGE_KEY, JSON.stringify(all)); } catch (e) { /* voimassa tämän kerran */ }
+      return all;
+    }
+
+    // Vaihtaa näppäimen. Palauttaa virheilmoituksen tai null, jos vaihto onnistui.
+    function setKey(id, action, code, key) {
+      if (!code || FORBIDDEN.test(code)) return 'Tätä näppäintä ei voi käyttää. Valitse toinen.';
+      const menu = (x) => x === 'a' || x === 'b', game = (x) => x === 'c' || x === 'd';
+      for (const k of keyboards) {
+        for (const other in k.codes) {
+          if (k.codes[other] !== code || (k.id === id && other === action)) continue;
+          const mayShare = k.id === id && ((menu(action) && game(other)) || (game(action) && menu(other)));
+          if (!mayShare) return `${keyName(code, key)} on jo käytössä (${k.label.replace('Näppäimistö: ', '')}). Valitse toinen.`;
+        }
+      }
+      const k = keyboards.find((x) => x.id === id);
+      k.codes[action] = code;
+      k.names[action] = keyName(code, key);
+      applyKeys(saveKeys());
+      return null;
+    }
+    function resetKeys() {
+      try { storage.removeItem(STORAGE_KEY); } catch (e) { /* ei tallennettuja */ }
+      applyKeys(null);
+    }
+
     target.addEventListener('keydown', (e) => {
-      if (!GAME_KEYS.has(e.code) || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (!gameKeys.has(e.code) || e.ctrlKey || e.altKey || e.metaKey) return;
       e.preventDefault(); // ei vieritystä eikä kohdistuksen siirtoa
       if (e.repeat) return;
       held.add(e.code);
@@ -100,7 +163,7 @@
 
     function poll() {
       const isDown = (code) => held.has(code) || tapped.has(code);
-      for (const k of KEYBOARDS) update(k.id, 'keyboard', k.label, readKeyboard(k, isDown));
+      for (const k of keyboards) update(k.id, 'keyboard', k.label, readKeyboard(k.codes, isDown));
       tapped.clear();
 
       const seen = new Set();
@@ -147,7 +210,7 @@
       }).catch(() => {}); // tärinä on lisämauste, ei virhe
     }
 
-    return { poll, joinPressed, leave, rumble, players, devices };
+    return { poll, joinPressed, leave, rumble, players, devices, keyboards, setKey, resetKeys };
   }
 
   root.GameInput = { create, BUTTONS };

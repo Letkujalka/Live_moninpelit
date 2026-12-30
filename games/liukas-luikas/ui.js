@@ -7,7 +7,8 @@
   const seconds = (t) => (t === null ? '–' : t.toFixed(2).replace('.', ','));
   LL.formatTime = seconds;
 
-  LL.createUI = function (r) {
+  LL.createUI = function (r, keyboards) {
+    const both = (action) => `${keyboards[0].names[action]} tai ${keyboards[1].names[action]}`;
     const { ctx, text } = r;
     const color = (p) => LL.PLAYER_COLORS[p.colorIndex];
     const dim = (a) => { ctx.fillStyle = `rgba(10,10,16,${a})`; ctx.fillRect(0, 0, W, H); };
@@ -78,14 +79,14 @@
       dim(0.72);
       big('LIUKAS&LUIKAS', 105, 84, ACCENT);
       text(`${LL.RACE.racesPerSeries} radan turnaus: ${LL.seriesTracks().map((t) => t.name).join(', ')}`, CX, 165, 18, DIM, 'center');
-      text(`Aseet ${items ? 'PÄÄLLÄ' : 'POIS'} (vaihda: Options, askelpalautin tai sarkain)`, CX, 193, 17, items ? ACCENT : DIM, 'center');
+      text(`Aseet ${items ? 'PÄÄLLÄ' : 'POIS'} (vaihda: Options, ${both('start')})`, CX, 193, 17, items ? ACCENT : DIM, 'center');
       for (let i = 0; i < 4; i++) {
         const p = players[i], x = 60 + i * 295, y = 215;
         panel(x, y, 275, 250, p ? color(p).main : '#444455');
         if (!p) {
           text('VAPAA', x + 137, y + 90, 26, '#8a8a9a', 'center');
-          text('Paina X, Enter', x + 137, y + 135, 17, DIM, 'center');
-          text('tai välilyönti', x + 137, y + 160, 17, DIM, 'center');
+          text('Liity: paina X,', x + 137, y + 135, 17, DIM, 'center');
+          text(both('a'), x + 137, y + 160, 17, DIM, 'center');
           continue;
         }
         text(color(p).name, x + 137, y + 35, 26, color(p).main, 'center');
@@ -98,15 +99,15 @@
           p.ready ? '#5dfc6a' : '#fff', 'center');
       }
       if (startIn !== null) big(`Lähtö ${Math.ceil(startIn)}`, 510, 44, '#5dfc6a');
-      else text('Peli alkaa, kun kaikki mukana olevat ovat valmiita. Poistu: ympyrä, - tai Q', CX, 510, 17, DIM, 'center');
-      [['Ohjain', 'R2 / X', 'L2 / neliö', 'ympyrä / R1', 'L1 / kolmio'], ['Nuolet', 'ylös', 'alas', 'Enter', '-'],
-        ['WASD', 'W', 'S', 'välilyönti', 'Q']].forEach(([name, gas, brake, hand, weapon], i) => {
+      else text(`Peli alkaa, kun kaikki mukana olevat ovat valmiita. Poistu: ympyrä, ${both('b')}`, CX, 510, 17, DIM, 'center');
+      [['Ohjain', 'R2 / X', 'L2 / neliö', 'ympyrä / R1', 'L1 / kolmio'],
+        ...keyboards.map((k, i) => [i ? 'Näpp. 2' : 'Näpp. 1', k.names.up, k.names.down, k.names.c, k.names.d])].forEach(([name, gas, brake, hand, weapon], i) => {
         const y = 565 + i * 27;
         text(name, 110, y, 17, ACCENT);
         text(`kaasu ${gas}`, 230, y, 17); text(`jarru ${brake}`, 430, y, 17);
         text(`käsijarru ${hand}`, 650, y, 17); text(`ase ${weapon}`, 940, y, 17);
       });
-      text('F koko näyttö   M äänet   T ajotuntuman säädöt', CX, 670, 16, DIM, 'center');
+      text('F koko näyttö   M äänet   N näppäinten vaihto   T ajotuntuman säädöt', CX, 670, 16, DIM, 'center');
     }
 
     function paused(players) {
@@ -116,8 +117,8 @@
       if (lost.length) {
         text(`Ohjain irti: ${lost.map((p) => color(p).name).join(', ')}. Kytke ja paina nappia.`, CX, 345, 22, '#ff9d5c', 'center');
       }
-      text('Jatka: Options, askelpalautin tai sarkain', CX, 400, 20, '#fff', 'center');
-      text('Lopeta turnaus: ympyrä, - tai Q', CX, 432, 20, DIM, 'center');
+      text(`Jatka: Options, ${both('start')}`, CX, 400, 20, '#fff', 'center');
+      text(`Lopeta turnaus: ympyrä, ${both('b')}`, CX, 432, 20, DIM, 'center');
     }
 
     function results(rows, players, raceNo, canContinue) {
@@ -149,7 +150,7 @@
         text(color(p).name, 900, y, 20, color(p).main);
         text(String(p.points), 1185, y, 28, '#fff', 'right');
       });
-      if (canContinue) text(`${last ? 'Uusi turnaus' : `Seuraavaksi ${LL.seriesTracks()[raceNo].name}`}: X, Enter tai välilyönti`, CX, 575, 24, '#fff', 'center');
+      if (canContinue) text(`${last ? 'Uusi turnaus' : `Seuraavaksi ${LL.seriesTracks()[raceNo].name}`}: X, ${both('a')}`, CX, 575, 24, '#fff', 'center');
     }
 
     return { race, hud, lobby, paused, results };

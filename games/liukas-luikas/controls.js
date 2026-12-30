@@ -6,7 +6,7 @@
   LL.readControls = function (device) {
     const s = device.state;
     if (device.type === 'keyboard') {
-      return { steer: s.x, throttle: s.y < 0 ? 1 : 0, brake: s.y > 0 ? 1 : 0, handbrake: s.a, weapon: s.b };
+      return { steer: s.x, throttle: s.y < 0 ? 1 : 0, brake: s.y > 0 ? 1 : 0, handbrake: s.c, weapon: s.d };
     }
     return {
       steer: s.x,
