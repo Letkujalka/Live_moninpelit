@@ -123,6 +123,14 @@
     const skid = makeCanvas(W * SKID_SCALE, H * SKID_SCALE), skidCtx = skid.getContext('2d');
     skidCtx.scale(SKID_SCALE, SKID_SCALE);
     skidCtx.lineWidth = 3;
+    const icons = {};
+    for (const [key, w] of Object.entries(LL.WEAPONS)) {
+      icons[key] = makeCanvas(8, 8);
+      const c = icons[key].getContext('2d');
+      w.icon.forEach((row, y) => [...row].forEach((ch, x) => {
+        if (ch !== '.') { c.fillStyle = LL.ICON_COLORS[ch]; c.fillRect(x, y, 1, 1); }
+      }));
+    }
     let view = { scale: 1, ox: 0, oy: 0 }, scaled = null;
     let particles = [], wheels = new Map(), shake = 0;
 
@@ -195,7 +203,16 @@
         ctx.fillRect(-3, -1.5, 6, 3);
         ctx.restore();
       }
+      if (car.boost > 0) {
+        const len = 12 + Math.random() * 10;
+        ctx.fillStyle = '#ff8c1a'; ctx.fillRect(-14 - len, -4, len, 8);
+        ctx.fillStyle = '#fff09a'; ctx.fillRect(-14 - len * 0.55, -2, len * 0.55, 4);
+      }
       ctx.drawImage(sprites[car.colorIndex], -14, -8);
+      if (car.slime > 0) {
+        ctx.fillStyle = '#74d62f';
+        for (const [bx, by, s] of [[-10, -6, 5], [-3, 2, 6], [6, -5, 5], [9, 3, 4]]) ctx.fillRect(bx, by, s, s);
+      }
       ctx.restore();
     }
 
@@ -212,8 +229,10 @@
       ctx.drawImage(skid, 0, 0, W, H);
       ctx.imageSmoothingEnabled = false;
       if (race) {
-        for (const e of race.entities) if (e.draw) e.draw(ctx);
+        for (const e of race.entities) if (e.draw && e.layer !== 'air') e.draw(ctx);
+        for (const box of race.boxes) LL.drawBox(ctx, box);
         for (const car of [...race.cars].sort((a, b) => b.finished - a.finished)) drawCar(car, alpha);
+        for (const e of race.entities) if (e.draw && e.layer === 'air') e.draw(ctx);
       }
       for (const p of particles) {
         const t = p.age / p.life, s = Math.round(p.size + t * 7);
@@ -229,7 +248,7 @@
     }
 
     return {
-      ctx, sprites, resize, text, effects, drawWorld,
+      ctx, sprites, icons, resize, text, effects, drawWorld,
       frame(draw) { resize(); ctx.save(); draw(); ctx.restore(); },
       shake(v) { shake = Math.min(7, shake + v); },
       clear() { skidCtx.clearRect(0, 0, W, H); particles = []; wheels = new Map(); shake = 0; },

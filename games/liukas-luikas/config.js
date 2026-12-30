@@ -12,13 +12,13 @@
     ['brake', 520, 100, 1200, 10, 'Jarrut', 'Jarrutusvoima'],
     ['reverseSpeed', 110, 40, 250, 5, 'Peruutusnopeus', ''],
     ['coast', 70, 0, 400, 5, 'Moottorijarrutus', 'Hidastuvuus ilman kaasua'],
-    ['grip', 560, 100, 1500, 10, 'Pito', 'Pienempi arvo = enemmän luisua'],
+    ['grip', 680, 100, 1500, 10, 'Pito', 'Pienempi arvo = enemmän luisua'],
     ['gripSharpness', 7, 1, 25, 0.5, 'Pidon terävyys', 'Kuinka nopeasti luisu loppuu'],
     ['slideCarry', 0.7, 0, 1, 0.05, 'Vauhti luisussa', '1 = luisu ei syö vauhtia, 0 = syö paljon'],
-    ['turnRate', 3.7, 1, 8, 0.1, 'Kääntyvyys', 'Kääntymisnopeus'],
+    ['turnRate', 4.7, 1, 8, 0.1, 'Kääntyvyys', 'Kääntymisnopeus'],
     ['highSpeedSteer', 0.25, 0, 0.8, 0.05, 'Vakaus vauhdissa', 'Paljonko ohjaus jäykistyy huippunopeudessa'],
-    ['turnResponse', 11, 2, 30, 1, 'Ohjauksen herkkyys', 'Kuinka nopeasti auto vastaa rattiin'],
-    ['steerSpeed', 6, 1, 20, 0.5, 'Ratin nopeus', 'Pehmentää näppäimistön ohjausta'],
+    ['turnResponse', 15, 2, 30, 1, 'Ohjauksen herkkyys', 'Kuinka nopeasti auto vastaa rattiin'],
+    ['steerSpeed', 8, 1, 20, 0.5, 'Ratin nopeus', 'Pehmentää näppäimistön ohjausta'],
     ['handbrakeGrip', 0.35, 0.05, 1, 0.05, 'Käsijarrun pito', 'Pidosta jäljellä käsijarrulla'],
     ['handbrakeTurn', 1.3, 1, 2.5, 0.05, 'Käsijarrun kääntö', 'Kääntyvyyden kerroin käsijarrulla'],
     ['bounce', 0.35, 0, 1, 0.05, 'Kimmoisuus', 'Törmäysten kimmoisuus'],
@@ -40,18 +40,45 @@
     perus: { name: 'Perusauto', mass: 1, tune: {} },
   };
 
-  // Uusi ase = uusi rivi. fire(race, car) lisää yleensä kappaleen listaan
-  // race.entities: { step(race, dt), draw(ctx), dead }.
-  // Auton ase on car.weapon ja panosten määrä car.ammo.
-  LL.WEAPONS = {};
+  // Aseet. Yhteiset kentät: ammo = panokset, weight = yleisyys laatikoissa,
+  // interval = sarjatulen väli (ilman sitä yksi painallus on yksi laukaus),
+  // icon = 8x8 kuva (kirjaimet: LL.ICON_COLORS). Käyttäytyminen on weapons.js:ssä.
+  LL.ICON_COLORS = { k: '#1b1b22', w: '#ffffff', g: '#5fbf24', s: '#7a7a88', y: '#ffd23f', o: '#ff8c1a', r: '#e8413c' };
+  LL.WEAPONS = {
+    kanuuna: { name: 'Kanuuna', ammo: 2, weight: 1,
+      speed: 420, life: 1.6, radius: 6, recoil: 40, keepSpeed: 0.3, push: 90, spin: 10, safe: 1.5,
+      icon: ['..kkkk..', '.kkkkkk.', 'kkwwkkkk', 'kkwkkkkk', 'kkkkkkkk', 'kkkkkkkk', '.kkkkkk.', '..kkkk..'] },
+    konekivaari: { name: 'Konekivääri', ammo: 24, weight: 1, interval: 0.08,
+      speed: 560, life: 0.6, radius: 2, spread: 0.07, keepSpeed: 0.93, spin: 0.9,
+      icon: ['........', 'ssssssss', 'kkkkkkkk', 'kkkkkkkk', '..kk.yy.', '.kk..yy.', '.kk.....', '........'] },
+    limapommi: { name: 'Limapommi', ammo: 1, weight: 1,
+      range: 170, flight: 0.6, radius: 38, life: 7, sticky: 0.5, slow: 0.35, slowdown: 5,
+      icon: ['...kk...', '..gggg..', '.gwgggg.', 'gwgggggg', 'gggggggg', 'gggggggg', '.gg.ggg.', '.g...g..'] },
+    oljy: { name: 'Öljyläikkä', ammo: 2, weight: 1,
+      radius: 20, life: 14, uses: 3, slippery: 0.9, grip: 0.15, spin: 8, safe: 2,
+      icon: ['...k....', '..kkk...', '..kkk...', '.kkkkk..', 'kkwkkkk.', 'kkwkkkk.', '.kkkkk..', '..kkk...'] },
+    turbo: { name: 'Turbo', ammo: 1, weight: 1,
+      duration: 1.5, topSpeed: 1.4, engine: 2.2,
+      icon: ['r...r...', 'rr..rr..', 'orr.orr.', 'yorryorr', 'yorryorr', 'orr.orr.', 'rr..rr..', 'r...r...'] },
+  };
+
+  // Aselaatikot
+  LL.ITEMS = {
+    spots: [0.2, 0.5, 0.8], // vakiopaikat radalla (osuus kierroksesta)
+    respawn: 8, // s, kunnes tyhjennetty vakiopaikka täyttyy
+    catchUpInterval: 5, // s kärjen perään syntyvien laatikoiden välissä
+    catchUpDistance: 90, // näin kauas kärjen taakse
+    catchUpMax: 2, // enintään näin monta kerrallaan
+    catchUpLife: 9, // s, lyhyempi kuin kierrosaika
+    leaderBlock: 0, // %, jolla kärjessä ajavan laatikko on tyhjä
+    leaderGap: 60, // etumatka, josta alkaen edellinen koskee kärkeä
+  };
 
   LL.RACE = {
     laps: 5,
     racesPerSeries: 5,
     points: [10, 7, 4, 2],
     finishTimeout: 20, // s ensimmäisen maaliintulosta
-    startWeapon: null, // LL.WEAPONS-avain, esim. 'oljy'
-    startAmmo: 0,
   };
 
   LL.PLAYER_COLORS = [

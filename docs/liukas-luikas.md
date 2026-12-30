@@ -5,7 +5,7 @@ Ylhäältä kuvattu luisuva ajopeli. Esikuva: Slicks 'n Slide.
 ## Päätökset
 
 - Koko rata yhdellä ruudulla
-- Ensin pelkkä ajaminen; aseet tulevat myöhemmin, ja niille on valmis paikka koodissa
+- Aseet kerätään radalta. Aulassa ne voi kytkeä pois
 - Yksittäinen sarja: 5 kisaa, 5 kierrosta, pisteet 10/7/4/2, sarjan johtaja lähtee viimeisenä
 - Ei tekoälyautoja
 - Pikselihenkinen ulkoasu, joka on terävä 2K- ja 4K-näytöillä
@@ -26,22 +26,43 @@ oletuksiksi tiedostoon `games/liukas-luikas/config.js`.
 | rauhallisemman auton lapsille | Huippunopeus ja Kiihtyvyys pienemmiksi |
 | nurmen hidastavan vähemmän | Nurmi: nopeus suuremmaksi |
 
+## Aseet
+
+| Ase | Panoksia | Vaikutus |
+|---|---|---|
+| Kanuuna | 2 | pyörittää ja pysäyttää, pieni rekyyli |
+| Konekivääri | 24 | sarjatuli pohjassa pitäen, jokainen osuma hidastaa vähän |
+| Limapommi | 1 | heitetään eteen, tahmea lammikko hidastaa muita 7 s |
+| Öljyläikkä | 2 | jää taakse ja pyörittää, kestää kolme osumaa tai 14 s |
+| Turbo | 1 | 1,5 s lisävauhtia |
+
+Autot eivät hajoa. Kanuunan ja öljyn osuman jälkeen on hetken suoja uudelta pyöritykseltä.
+
+**Laatikot** (`LL.ITEMS`): keltaisia on kolmessa vakiopaikassa, ja niistä kuka tahansa saa aseen.
+Oransseja syntyy kärjen taakse 5 s välein, enintään kaksi kerrallaan ja vain, jos joku on
+vielä niiden takana. Ne katoavat ennen kuin kärki ehtii uudelle kierrokselle. Kantaja ei
+voi kerätä toista asetta.
+
+**Kärjessä** on se, joka on edennyt radalla pisimmälle. Säädin *Aseet: kärjen tyhjät %*
+(oletus 0) määrää, kuinka usein kärjen laatikko on tyhjä. Se koskee kärkeä vasta, kun
+etumatkaa on yli 60 pikseliä eli reilut kaksi autonmittaa.
+
 ## Laajentaminen
 
 - **Auto:** uusi rivi `LL.CARS`-listaan (`config.js`). `tune` on kertoimia perusarvoille. Kun autoja on useita, aulassa voi valita. Kaikki käyttävät toistaiseksi samaa autokuvaa.
-- **Ase:** uusi rivi `LL.WEAPONS`-listaan. `fire(race, car)` lisää kappaleen `race.entities`-listaan. Asenappi on jo luettu: kolmio/L1, - ja Q. Puuttuu: itse aseet ja se, mistä panoksia saa.
+- **Ase:** arvot ja kuvake `LL.WEAPONS`-listaan (`config.js`), käyttäytyminen `fire`-listaan (`weapons.js`). Ammukset, lammikot ja muut kappaleet ovat `race.entities`-listassa.
 - **Rata:** uusi kohta `LL.TRACKS`-listaan (`track.js`): keskilinjan pisteet, leveys, hiekat, vallit ja puut. Ratavalinta puuttuu, peli käyttää ensimmäistä. Testit tarkistavat, etteivät esteet ole radalla.
 
 ## Tiedostot
 
-`config.js` arvot · `track.js` rata · `physics.js` auto ja törmäykset · `race.js` kisan kulku ·
+`config.js` arvot · `track.js` rata · `physics.js` auto ja törmäykset · `weapons.js` aseet ja laatikot · `race.js` kisan kulku ·
 `controls.js` napit · `render.js` piirto · `ui.js` ruudut · `audio.js` äänet · `tuning.js` säätöpaneeli · `main.js` pelin runko
 
-`config`, `track`, `physics`, `race` ja `controls` eivät tarvitse selainta, joten ne testataan Nodella.
+`config`, `track`, `physics`, `weapons`, `race` ja `controls` eivät tarvitse selainta, joten ne testataan Nodella.
 
 ## Seuraavaksi
 
 1. Tuntuman hiominen oikeiden pelaajien kanssa
-2. Aseet: ensimmäiset ehdokkaat öljyläikkä, turbo ja ammus
+2. Aseiden tasapaino ja kärjen tyhjien laatikoiden prosentti
 3. Lisää ratoja ja autoja
 4. Myöhemmin: kausi ja virittely, tekoälyautot, rataeditori, jaettu ruutu isoille radoille

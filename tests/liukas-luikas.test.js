@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-for (const f of ['config', 'track', 'physics', 'race', 'controls']) require(`../games/liukas-luikas/${f}.js`);
+for (const f of ['config', 'track', 'physics', 'weapons', 'race', 'controls']) require(`../games/liukas-luikas/${f}.js`);
 
 const track = LL.buildTrack(LL.TRACKS[0]);
 const NONE = { steer: 0, throttle: 0, brake: 0, handbrake: false, weapon: false };
@@ -163,4 +163,128 @@ test('näppäimistö ja ohjain antavat samat komennot', () => {
   assert.equal(LL.readControls({ type: 'keyboard', state: { ...base, y: -1 } }).throttle, 1);
   assert.equal(LL.readControls({ type: 'gamepad', state: { ...base, rt: 0.5 } }).throttle, 0.5);
   assert.equal(LL.readControls({ type: 'gamepad', state: { ...base, y: -1 } }).throttle, 0);
+});
+
+// Aseet
+function seeded(seed) { return () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
+function arena(n, spots) { // autot pääsuoralla, kisa käynnissä
+  const race = LL.createRace(track, Array(n).fill('perus'), null, { random: seeded(7) });
+  race.time = 1;
+  race.cars.forEach((c, i) => Object.assign(c, { x: spots[i], px: spots[i], y: 645, py: 645, angle: 0 }));
+  return race;
+}
+function fireAll(race, weapon, seconds, onStep) {
+  Object.assign(race.cars[0], { weapon, ammo: LL.WEAPONS[weapon].ammo });
+  for (let t = 0; t < seconds; t += LL.DT) {
+    LL.stepRace(race, race.cars.map((c) => ({ ...NONE, weapon: c.index === 0 })));
+    if (onStep) onStep();
+  }
+}
+
+test('kanuuna pyörittää ja pysäyttää edellä ajavan', () => {
+  const race = arena(2, [500, 700]);
+  race.cars[1].vx = 200;
+  fireAll(race, 'kanuuna', 1);
+  assert.ok(Math.abs(race.cars[1].angle) > 1);
+  assert.equal(race.cars[0].ammo, 1);
+});
+
+test('konekivääri ampuu sarjaa pohjassa pidettynä, hidastaa ja loppuu', () => {
+  const race = arena(2, [500, 650]), free = arena(1, [650]);
+  race.cars[1].vx = free.cars[0].vx = 250;
+  fireAll(race, 'konekivaari', 1);
+  for (let t = 0; t < 1; t += LL.DT) LL.stepRace(free, [NONE]);
+  assert.ok(race.cars[1].forward < free.cars[0].forward * 0.8);
+  for (let t = 0; t < 3; t += LL.DT) LL.stepRace(race, [{ ...NONE, weapon: true }, NONE]);
+  assert.equal(race.cars[0].weapon, null);
+});
+
+test('limapommi hidastaa muita mutta ei heittäjää', () => {
+  const race = arena(2, [500, 670]);
+  fireAll(race, 'limapommi', 0.8);
+  assert.ok(race.cars[1].slime > 0);
+  Object.assign(race.cars[0], { x: 670, y: 660 });
+  LL.stepRace(race, [NONE, NONE]);
+  assert.equal(race.cars[0].slime, 0);
+});
+
+test('öljy pyörittää perässä tulevan', () => {
+  const race = arena(2, [700, 560]);
+  race.cars[1].vx = 250;
+  let oiled = false;
+  fireAll(race, 'oljy', 1, () => { oiled = oiled || race.cars[1].oil > 0; });
+  assert.ok(oiled);
+  assert.equal(race.cars[0].oil, 0);
+  assert.ok(Math.abs(race.cars[1].angle) > 0.8);
+});
+
+test('turbo ylittää tavallisen huippunopeuden hetkeksi', () => {
+  const race = arena(1, [300]);
+  Object.assign(race.cars[0], { vx: 320, weapon: 'turbo', ammo: 1 });
+  let top = 0;
+  for (let t = 0; t < 1.5; t += LL.DT) {
+    LL.stepRace(race, [{ ...NONE, throttle: 1, weapon: true }]);
+    top = Math.max(top, race.cars[0].forward);
+  }
+  assert.ok(top > LL.PHYSICS.topSpeed * 1.15);
+});
+
+test('laatikko syntyy kärjen taakse vain, jos joku on sen takana', () => {
+  const make = (gap) => {
+    const race = arena(2, [1000, 1000 - gap]);
+    race.spots = [];
+    race.items = true;
+    race.catchUpIn = 0;
+    race.cars.forEach((c) => Object.assign(c, { passed: 1, nextGate: 1, lap: 1 }));
+    LL.stepRace(race, [NONE, NONE]); LL.stepRace(race, [NONE, NONE]);
+    return race;
+  };
+  assert.equal(make(50).boxes.length, 0);
+  const race = make(280);
+  assert.equal(race.boxes.length, 1);
+  assert.ok(race.boxes[0].x < race.cars[0].x && race.boxes[0].x > race.cars[1].x);
+  assert.ok(LL.ITEMS.catchUpLife < 14, 'laatikko ei saa odottaa kärkeä seuraavalle kierrokselle');
+});
+
+test('laatikosta saa aseen, ja leaderBlock koskee vain kärkeä', () => {
+  const grab = (who, block) => {
+    const old = LL.ITEMS.leaderBlock;
+    LL.ITEMS.leaderBlock = block;
+    const race = arena(2, [1000, 800]);
+    race.items = true;
+    race.spots = [];
+    race.cars.forEach((c, i) => Object.assign(c, { passed: 1, nextGate: 1, lap: 1, dist: 300 - i * 200 }));
+    race.boxes = [{ x: race.cars[who].x, y: 645, age: 0 }];
+    LL.stepRace(race, [NONE, NONE]);
+    LL.ITEMS.leaderBlock = old;
+    assert.equal(race.boxes.length, 0);
+    return race.cars[who].weapon;
+  };
+  assert.ok(grab(0, 0));
+  assert.equal(grab(0, 100), null);
+  assert.ok(grab(1, 100));
+});
+
+test('neljän kisa aseilla menee maaliin', (t) => {
+  for (const seed of [1, 2, 3]) {
+    const race = LL.createRace(track, Array(4).fill('perus'), null, { items: true, random: seeded(seed) });
+    const stuck = [0, 0, 0, 0], got = [0, 0, 0, 0];
+    let pickups = 0;
+    while (!race.over && race.time < 200) {
+      LL.stepRace(race, race.cars.map((c, i) => {
+        stuck[i] = Math.abs(c.forward) < 25 && stuck[i] >= 0 ? stuck[i] + LL.DT : stuck[i] < 0 ? stuck[i] + LL.DT : 0;
+        if (stuck[i] > 1) stuck[i] = -0.8; // peruuttaa hetken
+        const ctl = bot(c, 75, 225 + i * 8);
+        if (stuck[i] < 0) Object.assign(ctl, { throttle: 0, brake: 1, steer: -ctl.steer });
+        return { ...ctl, weapon: Math.floor(race.time * 2) % 2 === 0 };
+      }));
+      pickups += race.events.filter((e) => e.type === 'sound' && e.name === 'pickup').length;
+      race.events.length = 0;
+      for (const c of race.cars) assert.ok(Number.isFinite(c.x + c.y + c.angle));
+    }
+    assert.ok(race.over, `siemen ${seed}`);
+    assert.ok(race.firstFinish !== null);
+    assert.ok(pickups > 5);
+    t.diagnostic(`siemen ${seed}: ${pickups} asetta, voittoaika ${race.firstFinish.toFixed(0)} s`);
+  }
 });

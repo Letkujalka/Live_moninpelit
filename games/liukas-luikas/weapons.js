@@ -1,0 +1,251 @@
+// Aseet ja laatikot. Lukuarvot ovat config.js:ssä, täällä on käyttäytyminen ja piirto.
+(function (root) {
+  'use strict';
+  const LL = root.LL = root.LL || {};
+  const CAR_HIT_R = 11;
+  const sound = (race, name) => race.events.push({ type: 'sound', name });
+  const randomSign = (race) => (race.random() < 0.5 ? -1 : 1);
+
+  function hitsObstacle(race, x, y, r) {
+    if (x < r || x > LL.WORLD_W - r || y < LL.HUD_H + r || y > LL.WORLD_H - r) return true;
+    return race.track.obstacles.some((o) => {
+      const dx = o.x2 - o.x1, dy = o.y2 - o.y1, len2 = dx * dx + dy * dy;
+      const t = len2 ? Math.max(0, Math.min(1, ((x - o.x1) * dx + (y - o.y1) * dy) / len2)) : 0;
+      return Math.hypot(x - o.x1 - dx * t, y - o.y1 - dy * t) < o.r + r;
+    });
+  }
+
+  // Osuma jarruttaa ja pyörittää. car.safe estää heti perään tulevan uuden pyörityksen.
+  function knock(race, car, keepSpeed, push, dirX, dirY, spin, force) {
+    const mass = LL.CARS[car.type].mass;
+    car.vx = car.vx * keepSpeed + dirX * push / mass;
+    car.vy = car.vy * keepSpeed + dirY * push / mass;
+    car.spin += randomSign(race) * spin / mass;
+    race.events.push({ type: 'hit', car, force });
+  }
+
+  function shoot(race, owner, w, spread, onHit, draw) {
+    const a = owner.angle + (race.random() - 0.5) * spread;
+    const dx = Math.cos(a), dy = Math.sin(a), speed = w.speed + Math.max(0, owner.forward);
+    race.entities.push({
+      x: owner.x + dx * 17, y: owner.y + dy * 17, angle: a, life: w.life, layer: 'air',
+      step(r, dt) {
+        this.x += dx * speed * dt;
+        this.y += dy * speed * dt;
+        this.life -= dt;
+        const car = r.cars.find((c) => c !== owner && !c.finished &&
+          Math.hypot(c.x - this.x, c.y - this.y) < CAR_HIT_R + w.radius);
+        if (car) onHit(car, dx, dy);
+        this.dead = !!car || this.life <= 0 || hitsObstacle(r, this.x, this.y, w.radius);
+      },
+      draw,
+    });
+  }
+
+  function blob(ctx, x, y, r, color, seed) {
+    ctx.fillStyle = color;
+    const height = color.startsWith('rgba') ? 2 : 3; // limitys estää raidat rivien väleissä
+    for (let j = -r; j < r; j += 2) { // 2 px rivit pitävät reunan pikselimäisenä
+      const w = Math.round(Math.sqrt(r * r - j * j) + Math.sin(j * 0.5 + seed) * r * 0.1);
+      ctx.fillRect(Math.round(x) - w, Math.round(y) + j, w * 2, height);
+    }
+  }
+
+  function puddle(race, x, y, w, onTouch, draw) {
+    race.entities.push({
+      x, y, life: w.life, uses: w.uses || Infinity, age: 0, layer: 'ground',
+      step(r, dt) {
+        this.life -= dt;
+        this.age += dt;
+        for (const c of r.cars) {
+          if (!c.finished && Math.hypot(c.x - x, c.y - y) < w.radius + 5 && onTouch(c, this)) this.uses--;
+        }
+        this.dead = this.life <= 0 || this.uses <= 0;
+      },
+      draw(ctx) {
+        ctx.globalAlpha = Math.min(1, this.life); // häipyy viimeisen sekunnin aikana
+        draw(ctx, this);
+        ctx.globalAlpha = 1;
+      },
+    });
+  }
+
+  const fire = {
+    kanuuna(race, car, w) {
+      sound(race, 'cannon');
+      car.vx -= Math.cos(car.angle) * w.recoil;
+      car.vy -= Math.sin(car.angle) * w.recoil;
+      shoot(race, car, w, 0, (c, dx, dy) => {
+        if (c.safe > 0) return;
+        c.safe = w.safe;
+        knock(race, c, w.keepSpeed, w.push, dx, dy, w.spin, 220);
+      }, function (ctx) {
+        blob(ctx, this.x + 3, this.y + 4, 6, 'rgba(0,0,0,.3)', 0);
+        blob(ctx, this.x, this.y, 6, '#1b1b22', 0);
+        ctx.fillStyle = '#8a8a99'; ctx.fillRect(Math.round(this.x) - 3, Math.round(this.y) - 3, 2, 2);
+      });
+    },
+
+    konekivaari(race, car, w) {
+      sound(race, 'shot');
+      shoot(race, car, w, w.spread, (c, dx, dy) => {
+        knock(race, c, w.keepSpeed, 0, dx, dy, w.spin, 40);
+      }, function (ctx) {
+        ctx.save();
+        ctx.translate(this.x, this.y); ctx.rotate(this.angle);
+        ctx.fillStyle = '#ffe066'; ctx.fillRect(-6, -1, 9, 2);
+        ctx.fillStyle = '#fff'; ctx.fillRect(1, -1, 3, 2);
+        ctx.restore();
+      });
+    },
+
+    limapommi(race, car, w) {
+      sound(race, 'throw');
+      const x0 = car.x, y0 = car.y, range = w.range + Math.max(0, car.forward) * w.flight;
+      const x1 = Math.max(20, Math.min(LL.WORLD_W - 20, x0 + Math.cos(car.angle) * range));
+      const y1 = Math.max(LL.HUD_H + 20, Math.min(LL.WORLD_H - 20, y0 + Math.sin(car.angle) * range));
+      race.entities.push({
+        t: 0, layer: 'air',
+        step(r, dt) {
+          this.t += dt / w.flight;
+          if (this.t < 1) return;
+          this.dead = true;
+          sound(r, 'splat');
+          // Heittäjä ei tartu omaan limaansa, koska se laskeutuu hänen eteensä.
+          puddle(r, x1, y1, w, (c) => { if (c !== car) c.slime = w.sticky; }, (ctx, p) => {
+            const size = w.radius * Math.min(1, 0.4 + p.age * 5);
+            blob(ctx, x1, y1, size, '#3f9b1e', x1);
+            blob(ctx, x1 - 2, y1 - 2, size * 0.84, '#74d62f', x1);
+            for (let i = 0; i < 4; i++) {
+              blob(ctx, x1 + Math.cos(i * 1.7 + x1) * size * 0.5, y1 + Math.sin(i * 1.7 + x1) * size * 0.5, 4, '#b8f56a', i);
+            }
+          });
+        },
+        draw(ctx) {
+          const x = x0 + (x1 - x0) * this.t, y = y0 + (y1 - y0) * this.t;
+          const high = Math.sin(Math.PI * Math.min(1, this.t));
+          blob(ctx, x, y, 6, 'rgba(0,0,0,.3)', 0);
+          blob(ctx, x, y - high * 45, 7 + high * 4, '#74d62f', this.t * 20);
+          ctx.strokeStyle = 'rgba(150,240,80,.8)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(x1, y1, w.radius * 0.7, 0, 7); ctx.stroke();
+        },
+      });
+    },
+
+    oljy(race, car, w) {
+      sound(race, 'splat');
+      const x = car.x - Math.cos(car.angle) * (w.radius + 16), y = car.y - Math.sin(car.angle) * (w.radius + 16);
+      puddle(race, x, y, w, (c, p) => {
+        if (c.safe > 0 || (c === car && p.age < 1)) return false;
+        c.safe = w.safe;
+        c.oil = w.slippery;
+        knock(race, c, 1, 0, 0, 0, w.spin, 70);
+        sound(race, 'spin');
+        return true;
+      }, (ctx) => {
+        blob(ctx, x, y, w.radius, '#121218', x);
+        blob(ctx, x - 4, y - 5, w.radius * 0.45, '#2f2a4a', y);
+        blob(ctx, x - 6, y - 7, w.radius * 0.2, '#6a6aa0', 0);
+      });
+    },
+
+    turbo(race, car, w) {
+      sound(race, 'turbo');
+      car.boost = w.duration;
+    },
+  };
+  for (const key in fire) {
+    LL.WEAPONS[key].fire = (race, car) => fire[key](race, car, LL.WEAPONS[key]);
+  }
+
+  // Alusta ja auton tilapäiset vaikutukset yhdessä.
+  LL.gripUnder = function (car) {
+    const s = Object.assign({ engine: 1 }, LL.SURFACES[car.surface]);
+    if (car.boost > 0) { s.speed *= LL.WEAPONS.turbo.topSpeed; s.engine *= LL.WEAPONS.turbo.engine; }
+    if (car.oil > 0) s.grip *= LL.WEAPONS.oljy.grip;
+    if (car.slime > 0) { s.speed *= LL.WEAPONS.limapommi.slow; s.slowdown = LL.WEAPONS.limapommi.slowdown; }
+    return s;
+  };
+
+  function pickWeapon(race) {
+    const keys = Object.keys(LL.WEAPONS);
+    let n = race.random() * keys.reduce((sum, k) => sum + LL.WEAPONS[k].weight, 0);
+    return keys.find((k) => (n -= LL.WEAPONS[k].weight) < 0) || keys[0];
+  }
+
+  function boxAt(race, s, extra) {
+    const p = race.track.at(s), side = (race.random() - 0.5) * 1.3 * race.track.half;
+    return Object.assign({ x: p.x - p.ty * side, y: p.y + p.tx * side, age: 0 }, extra);
+  }
+
+  // Kärjessä on se, joka on edennyt pisimmälle; selvästi vasta leaderGapin verran.
+  LL.leaderGap = function (race) {
+    const [first, second] = LL.ranking(race).filter((c) => !c.finished);
+    return { leader: first, gap: first && second ? first.dist - second.dist : 0 };
+  };
+
+  LL.stepBoxes = function (race, dt) {
+    const I = LL.ITEMS, active = race.cars.filter((c) => !c.finished);
+
+    // 1) Vakiopaikat, joista kuka tahansa saa aseen.
+    race.spots.forEach((spot) => {
+      spot.wait -= dt;
+      if (!spot.box && spot.wait <= 0) {
+        spot.box = boxAt(race, spot.at * race.track.length, { spot });
+        race.boxes.push(spot.box);
+      }
+    });
+
+    // 2) Kärjen perään takaa-ajajille. Laatikko vanhenee ennen kuin kärki ehtii kierroksen.
+    race.catchUpIn -= dt;
+    if (race.catchUpIn <= 0) {
+      const { leader } = LL.leaderGap(race);
+      const at = leader ? leader.dist - I.catchUpDistance : 0;
+      const wanted = active.some((c) => c.dist < at - 40); // joku ehtii vielä ajaa siihen
+      if (wanted && leader.lap > 0 && race.boxes.filter((b) => b.catchUp).length < I.catchUpMax) {
+        const box = boxAt(race, at, { catchUp: true, life: I.catchUpLife });
+        if (active.every((c) => Math.hypot(c.x - box.x, c.y - box.y) > 40)) {
+          race.boxes.push(box);
+          race.catchUpIn = I.catchUpInterval;
+        }
+      }
+    }
+
+    for (const box of race.boxes) {
+      box.age += dt;
+      if (box.catchUp && box.age > box.life) box.dead = true;
+      // Aseen kantaja ajaa laatikon ohi, joten se jää muille.
+      const car = active.find((c) => !c.weapon && Math.hypot(c.x - box.x, c.y - box.y) < 20);
+      if (!car || box.dead) continue;
+      box.dead = true;
+      if (box.spot) { box.spot.box = null; box.spot.wait = I.respawn; }
+      const { leader, gap } = LL.leaderGap(race);
+      if (car === leader && gap > I.leaderGap && race.random() * 100 < I.leaderBlock) {
+        car.notice = { text: 'TYHJÄ!', time: 1.3 };
+        sound(race, 'empty');
+      } else {
+        car.weapon = pickWeapon(race);
+        car.ammo = LL.WEAPONS[car.weapon].ammo;
+        car.reload = 0;
+        car.notice = { text: LL.WEAPONS[car.weapon].name, time: 1.3 };
+        sound(race, 'pickup');
+      }
+    }
+    race.boxes = race.boxes.filter((b) => !b.dead);
+  };
+
+  LL.drawBox = function (ctx, box) {
+    const left = box.catchUp ? box.life - box.age : 9;
+    if (left < 2 && Math.floor(left * 8) % 2) return; // vilkkuu ennen katoamista
+    const s = 0.4 + 0.6 * Math.min(1, box.age * 5);
+    ctx.save();
+    ctx.translate(Math.round(box.x), Math.round(box.y)); ctx.scale(s, s);
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(-7, -7, 20, 20);
+    ctx.translate(0, Math.round(Math.sin(box.age * 5) * 1.5));
+    ctx.fillStyle = '#5a3410'; ctx.fillRect(-10, -10, 20, 20);
+    ctx.fillStyle = box.catchUp ? '#ff9d3c' : '#ffd23f'; ctx.fillRect(-8, -8, 16, 16);
+    ctx.fillStyle = '#5a3410'; // kysymysmerkki
+    for (const [x, y, w, h] of [[-4, -6, 7, 2], [2, -5, 2, 4], [-1, -2, 4, 2], [-1, 0, 2, 2], [-1, 4, 2, 2]]) ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  };
+})(globalThis);

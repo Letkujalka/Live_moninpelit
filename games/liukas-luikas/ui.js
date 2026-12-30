@@ -29,7 +29,11 @@
         text(car.finished ? 'MAALI' : `${Math.max(1, car.lap)}/${LL.RACE.laps}`, x + 38, 21, 18);
         text(`viime ${seconds(car.lastLap)}`, x + 112, 13, 12, DIM);
         text(`paras ${seconds(car.bestLap)}`, x + 112, 28, 12, DIM);
-        if (car.weapon) text(`${LL.WEAPONS[car.weapon].name} ${car.ammo}`, x + 220, 21, 12, ACCENT);
+        if (car.weapon) {
+          ctx.fillStyle = '#e8e4d6'; ctx.fillRect(x + 228, 6, 28, 28);
+          ctx.drawImage(r.icons[car.weapon], x + 230, 8, 24, 24);
+          text(`x${car.ammo}`, x + 262, 21, 16, ACCENT);
+        }
       });
     }
 
@@ -37,6 +41,10 @@
       for (const car of race.cars) {
         if (car.finished || race.time < 0) continue;
         const label = car.missedFor > 0.3 ? 'OIKAISIT! PALAA' : car.wrongFor > 0.6 ? 'VÄÄRÄ SUUNTA' : null;
+        if (!label && car.notice) {
+          const x = Math.max(70, Math.min(W - 70, car.x)), y = Math.max(LL.HUD_H + 14, car.y - 26);
+          text(car.notice.text, x + 1, y + 1, 14, '#000', 'center'); text(car.notice.text, x, y, 14, '#fff', 'center');
+        }
         if (!label) continue;
         const main = color(players[car.index]).main;
         const x = Math.max(80, Math.min(W - 80, car.x)), y = Math.max(LL.HUD_H + 14, car.y - 26);
@@ -64,10 +72,11 @@
       }
     }
 
-    function lobby(players, startIn) {
+    function lobby(players, startIn, items) {
       dim(0.72);
       big('LIUKAS&LUIKAS', 105, 84, ACCENT);
-      text(`${LL.RACE.racesPerSeries} kisan sarja, ${LL.RACE.laps} kierrosta kisassa`, CX, 172, 20, DIM, 'center');
+      text(`${LL.RACE.racesPerSeries} kisan sarja, ${LL.RACE.laps} kierrosta kisassa`, CX, 165, 20, DIM, 'center');
+      text(`Aseet ${items ? 'PÄÄLLÄ' : 'POIS'} (vaihda: Options, askelpalautin tai sarkain)`, CX, 193, 17, items ? ACCENT : DIM, 'center');
       for (let i = 0; i < 4; i++) {
         const p = players[i], x = 60 + i * 295, y = 215;
         panel(x, y, 275, 250, p ? color(p).main : '#444455');
@@ -88,11 +97,12 @@
       }
       if (startIn !== null) big(`Lähtö ${Math.ceil(startIn)}`, 510, 44, '#5dfc6a');
       else text('Peli alkaa, kun kaikki mukana olevat ovat valmiita. Poistu: ympyrä, - tai Q', CX, 510, 17, DIM, 'center');
-      [['Ohjain', 'R2 / X', 'L2 / neliö', 'ympyrä / R1'], ['Nuolet', 'ylös', 'alas', 'Enter'],
-        ['WASD', 'W', 'S', 'välilyönti']].forEach(([name, gas, brake, hand], i) => {
+      [['Ohjain', 'R2 / X', 'L2 / neliö', 'ympyrä / R1', 'L1 / kolmio'], ['Nuolet', 'ylös', 'alas', 'Enter', '-'],
+        ['WASD', 'W', 'S', 'välilyönti', 'Q']].forEach(([name, gas, brake, hand, weapon], i) => {
         const y = 565 + i * 27;
-        text(name, 250, y, 17, ACCENT);
-        text(`kaasu ${gas}`, 370, y, 17); text(`jarru ${brake}`, 580, y, 17); text(`käsijarru ${hand}`, 800, y, 17);
+        text(name, 110, y, 17, ACCENT);
+        text(`kaasu ${gas}`, 230, y, 17); text(`jarru ${brake}`, 430, y, 17);
+        text(`käsijarru ${hand}`, 650, y, 17); text(`ase ${weapon}`, 940, y, 17);
       });
       text('F koko näyttö   M äänet   T ajotuntuman säädöt', CX, 670, 16, DIM, 'center');
     }

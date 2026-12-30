@@ -8,7 +8,7 @@
   const ui = LL.createUI(renderer);
   const audio = LL.createAudio();
 
-  let screen = 'lobby', paused = false;
+  let screen = 'lobby', paused = false, items = true;
   let players = []; // { device, colorIndex, carType, ready, points }
   let race = null, raceNo = 0, rows = [];
   let startIn = null, resultAge = 0, accumulator = 0, last = performance.now();
@@ -25,7 +25,7 @@
     raceNo++;
     // Sarjan johtaja lähtee viimeisenä, niin kisat pysyvät tasaisina.
     const grid = players.map((_, i) => i).sort((a, b) => players[a].points - players[b].points);
-    race = LL.createRace(track, players.map((p) => p.carType), grid);
+    race = LL.createRace(track, players.map((p) => p.carType), grid, { items });
     race.cars.forEach((car, i) => { car.colorIndex = players[i].colorIndex; });
     renderer.clear();
     accumulator = 0;
@@ -34,6 +34,7 @@
   }
 
   function updateLobby(dt) {
+    if (anyPressed('start')) items = !items;
     for (const p of [...players]) {
       const { device } = p;
       if (!device.connected || (device.pressed.b && !p.ready)) {
@@ -67,7 +68,12 @@
       else if (e.type === 'go') audio.tone(660, 0.6, 0.25);
       else if (e.type === 'lap') audio.tone(880, 0.12, 0.15);
       else if (e.type === 'finish') { audio.tone(784, 0.5, 0.2); audio.tone(1175, 0.7, 0.15); }
-      else if (e.type === 'bump') {
+      else if (e.type === 'sound') audio.effect(e.name);
+      else if (e.type === 'hit') {
+        audio.bump(e.force);
+        renderer.shake(e.force / 80);
+        input.rumble(players[e.car.index].device, Math.min(1, e.force / 200), 60 + e.force);
+      } else if (e.type === 'bump') {
         audio.bump(e.force);
         renderer.shake(e.force / 80);
         for (const car of e.cars) input.rumble(players[car.index].device, Math.min(1, e.force / 220), 120);
@@ -116,7 +122,7 @@
     audio.update(screen === 'race' && !paused ? race.cars : []);
     renderer.frame(() => {
       renderer.drawWorld(race, paused ? 1 : accumulator / LL.DT);
-      if (screen === 'lobby') ui.lobby(players, startIn);
+      if (screen === 'lobby') ui.lobby(players, startIn, items);
       else if (screen === 'race') {
         ui.race(race, players);
         if (paused) ui.paused(players);

@@ -17,6 +17,12 @@
       }
     }
 
+    for (const [key, min, max, step, label, help] of [
+      ['leaderBlock', 0, 100, 5, 'Aseet: kärjen tyhjät %', 'Kuinka usein kärjessä ajavan laatikko on tyhjä'],
+      ['catchUpInterval', 1, 20, 0.5, 'Aseet: takaa-ajajien väli', 'Sekunteja kärjen perään syntyvien laatikoiden välissä'],
+      ['respawn', 1, 30, 1, 'Aseet: vakiopaikan väli', 'Sekunteja, kunnes laatikko palaa paikalleen'],
+    ]) items.push({ id: `items.${key}`, key, target: LL.ITEMS, value: LL.ITEMS[key], min, max, step, label, help });
+
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* muisti ei käytössä */ }
     for (const it of items) {

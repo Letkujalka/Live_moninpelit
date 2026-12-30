@@ -53,15 +53,40 @@
       osc.start(t); osc.stop(t + length);
     }
 
+    function sweep(type, from, to, length, volume) {
+      const osc = ac.createOscillator(), gain = ac.createGain(), t = ac.currentTime;
+      osc.type = type;
+      osc.frequency.setValueAtTime(from, t);
+      osc.frequency.exponentialRampToValueAtTime(to, t + length);
+      gain.gain.setValueAtTime(volume, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + length);
+      osc.connect(gain).connect(master);
+      osc.start(t); osc.stop(t + length);
+    }
+    function burst(freq, length, volume) {
+      const n = noiseSource(freq, 0.8), t = ac.currentTime;
+      n.gain.gain.setValueAtTime(volume, t);
+      n.gain.gain.exponentialRampToValueAtTime(0.001, t + length);
+      n.src.stop(t + length);
+    }
+    const effects = {
+      cannon() { burst(180, 0.4, 1); sweep('sine', 140, 40, 0.35, 0.7); },
+      shot() { burst(1800, 0.07, 0.35); },
+      throw() { sweep('sine', 300, 700, 0.35, 0.2); },
+      splat() { burst(500, 0.3, 0.7); sweep('sine', 260, 60, 0.25, 0.4); },
+      spin() { sweep('triangle', 900, 250, 0.6, 0.25); },
+      turbo() { burst(900, 1.1, 0.5); sweep('sawtooth', 120, 500, 0.9, 0.12); },
+      pickup() { sweep('square', 500, 1200, 0.15, 0.12); },
+      empty() { sweep('square', 300, 120, 0.3, 0.12); },
+    };
+
     return {
       unlock, tone,
+      effect(name) { if (ac) effects[name](); },
       toggleMute() { muted = !muted; if (ac) master.gain.value = muted ? 0 : 0.5; },
       bump(force) {
         if (!ac) return;
-        const n = noiseSource(260, 0.8), t = ac.currentTime;
-        n.gain.gain.setValueAtTime(Math.min(1, force / 200), t);
-        n.gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-        n.src.stop(t + 0.2);
+        burst(260, 0.18, Math.min(1, force / 200));
       },
       // cars = [] hiljentää moottorit (tauko, aula, tulokset)
       update(cars) {

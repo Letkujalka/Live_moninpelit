@@ -38,7 +38,7 @@
 
     const top = p.topSpeed * surf.speed;
     if (ctl.throttle > 0 && vf < top) {
-      vf += p.engine * ctl.throttle * (1 - (Math.max(vf, 0) / top) ** 2) * dt;
+      vf += p.engine * (surf.engine || 1) * ctl.throttle * (1 - (Math.max(vf, 0) / top) ** 2) * dt;
     }
     if (vf > top) vf -= (vf - top) * surf.slowdown * dt;
     if (ctl.brake > 0) {

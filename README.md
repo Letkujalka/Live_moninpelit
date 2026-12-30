@@ -26,7 +26,10 @@ Pelit päättävät itse, mitä napit tekevät.
 | Kaasu | ylös | W | R2 tai X |
 | Jarru / peruutus | alas | S | L2 tai neliö |
 | Käsijarru | Enter | välilyönti | ympyrä tai R1 |
+| Ase | - | Q | L1 tai kolmio |
 | Tauko | askelpalautin | sarkain | Options |
+
+Aseet kerätään laatikoista: kanuuna, konekivääri, limapommi, öljyläikkä ja turbo. Aulassa tauko-nappi kytkee aseet päälle tai pois.
 
 F = koko näyttö, M = äänet, T = ajotuntuman säädöt.
 

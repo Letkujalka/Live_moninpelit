@@ -1,4 +1,4 @@
-// Yhden kisan kulku: lähtö, kierrokset, sijoitukset ja asekoukut. Ei riipu selaimesta.
+// Yhden kisan kulku: lähtö, kierrokset, sijoitukset ja aseiden laukaisu. Ei riipu selaimesta.
 (function (root) {
   'use strict';
   const LL = root.LL = root.LL || {};
@@ -7,17 +7,23 @@
   const IDLE = { steer: 0, throttle: 0, brake: 0, handbrake: false, weapon: false };
   const FINISHED = { steer: 0, throttle: 0, brake: 0.4, handbrake: false, weapon: false };
 
+  // options: { items: aselaatikot päällä, random: satunnaisluvut testejä varten }
   // carTypes: auton tyyppi pelaajittain. gridOrder: pelaajat lähtöruutujen järjestyksessä.
-  LL.createRace = function (track, carTypes, gridOrder) {
+  LL.createRace = function (track, carTypes, gridOrder, options) {
+    const opts = options || {};
     const order = gridOrder || carTypes.map((_, i) => i);
     const cars = carTypes.map((type, i) => Object.assign(
       LL.createCar(type, track.grid[order.indexOf(i)]), {
         index: i, lap: 0, nextGate: 0, passed: 0, lapStart: 0, lastLap: null, bestLap: null,
         finished: false, finishTime: null, missedFor: 0, wrongFor: 0,
-        weapon: LL.RACE.startWeapon, ammo: LL.RACE.startAmmo, weaponHeld: false,
+        dist: 0, // edetty matka lähtöviivalta, sijoitukset lasketaan tästä
+        weapon: null, ammo: 0, weaponHeld: false, reload: 0, notice: null,
+        boost: 0, oil: 0, slime: 0, safe: 0, // vaikutusten jäljellä oleva aika
       }));
+    cars.forEach((c) => { c.dist = -(34 + order.indexOf(c.index) * 34); });
     // events: edellisen tyhjennyksen jälkeiset tapahtumat äänille ja tehosteille
-    return { track, cars, entities: [], events: [], time: -COUNTDOWN, firstFinish: null, over: false };
+    return { track, cars, items: !!opts.items, random: opts.random || Math.random, boxes: [], catchUpIn: 3,
+      spots: LL.ITEMS.spots.map((at) => ({ at, wait: 0, box: null })), entities: [], events: [], time: -COUNTDOWN, firstFinish: null, over: false };
   };
 
   function passGates(race, car) {
@@ -36,6 +42,7 @@
       car.lapStart = race.time;
       if (car.lap === LL.RACE.laps) {
         car.finished = true;
+        car.weapon = null;
         car.finishTime = race.time;
         if (race.firstFinish === null) race.firstFinish = race.time;
         race.events.push({ type: 'finish', car });
@@ -47,10 +54,15 @@
     car.nextGate = (car.nextGate + 1) % race.track.gates.length;
   }
 
-  // Oikaisun ja väärän suunnan tunnistus vain pelaajan opastusta varten.
-  function checkDirection(race, car) {
+  // Edetty matka sekä oikaisun ja väärän suunnan tunnistus pelaajan opastukseen.
+  function trackPosition(race, car) {
     const { track } = race;
     const p = track.nearest(car.x, car.y);
+    const gates = track.gates, gap = track.length / gates.length;
+    let along = (p.s - gates[(car.nextGate + gates.length - 1) % gates.length].s + track.length) % track.length;
+    if (along > track.length / 2) along -= track.length;
+    car.dist = (car.passed - 1) * gap + Math.min(along, gap); // ohitettu portti ei kerrytä matkaa
+
     const ahead = (p.s - track.gates[car.nextGate].s + track.length) % track.length;
     const missed = ahead > (track.length / track.gates.length) * 0.4 && ahead < track.length / 2;
     car.missedFor = missed ? car.missedFor + LL.DT : 0;
@@ -58,17 +70,11 @@
     car.wrongFor = wrong ? car.wrongFor + LL.DT : 0;
   }
 
-  function progress(race, car) {
-    const g = race.track.gates[car.nextGate];
-    const gap = race.track.length / race.track.gates.length;
-    return car.passed - Math.min(1, Math.hypot(car.x - g.x, car.y - g.y) / (gap * 2));
-  }
-
   LL.ranking = function (race) {
     return [...race.cars].sort((a, b) => {
       if (a.finished && b.finished) return a.finishTime - b.finishTime;
       if (a.finished !== b.finished) return a.finished ? -1 : 1;
-      return progress(race, b) - progress(race, a);
+      return b.dist - a.dist;
     });
   };
 
@@ -86,12 +92,17 @@
     for (const car of race.cars) {
       const ctl = race.time < 0 ? IDLE : car.finished ? FINISHED : controls[car.index];
       car.surface = race.track.surfaceAt(car.x, car.y);
-      LL.stepCar(car, ctl, LL.SURFACES[car.surface], dt);
+      LL.stepCar(car, ctl, LL.gripUnder(car), dt);
+      for (const k of ['boost', 'oil', 'slime', 'safe', 'reload']) car[k] = Math.max(0, car[k] - dt);
+      if (car.notice && (car.notice.time -= dt) <= 0) car.notice = null;
       // Peruutuksen sijaan maaliin tullut auto pysähtyy.
       if (car.finished && car.forward <= 0) { car.vx = 0; car.vy = 0; }
-      if (ctl.weapon && !car.weaponHeld && car.weapon && car.ammo > 0) {
+      const weapon = LL.WEAPONS[car.weapon];
+      if (weapon && ctl.weapon && (weapon.interval ? car.reload <= 0 : !car.weaponHeld)) {
         car.ammo--;
-        LL.WEAPONS[car.weapon].fire(race, car);
+        car.reload = weapon.interval || 0;
+        weapon.fire(race, car);
+        if (car.ammo <= 0) car.weapon = null;
       }
       car.weaponHeld = ctl.weapon;
     }
@@ -109,10 +120,11 @@
       if (force > 25) race.events.push({ type: 'bump', force, cars: [car] });
       if (race.time >= 0 && !car.finished) {
         passGates(race, car);
-        checkDirection(race, car);
+        trackPosition(race, car);
       }
     }
 
+    if (race.items && race.time >= 0) LL.stepBoxes(race, dt);
     for (const e of race.entities) e.step(race, dt);
     race.entities = race.entities.filter((e) => !e.dead);
 
