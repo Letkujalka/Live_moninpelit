@@ -2,8 +2,8 @@
 (function (root) {
   'use strict';
   const LL = root.LL = root.LL || {};
-  // F, M, T ja N ovat pelin omia pikanäppäimiä.
-  const RESERVED = ['KeyF', 'KeyM', 'KeyT', 'KeyN'];
+  // F, M, T, N ja L ovat pelin omia pikanäppäimiä.
+  const RESERVED = ['KeyF', 'KeyM', 'KeyT', 'KeyN', 'KeyL'];
   const ACTIONS = [['up', 'Kaasu'], ['down', 'Jarru'], ['left', 'Vasemmalle'], ['right', 'Oikealle'],
     ['d', 'Ase'], ['c', 'Käsijarru'], ['a', 'Hyväksy / liity'], ['b', 'Peru / poistu'], ['start', 'Tauko']];
 
@@ -55,7 +55,7 @@
       if (e.repeat) return;
       if (e.code === 'Escape') say('Peruttu.');
       else {
-        const error = RESERVED.includes(e.code) ? 'F, M, T ja N ovat pelin pikanäppäimiä. Valitse toinen.'
+        const error = RESERVED.includes(e.code) ? 'F, M, T, N ja L ovat pelin pikanäppäimiä. Valitse toinen.'
           : input.setKey(waiting.keyboard.id, waiting.action, e.code, e.key);
         if (error) { say(error); return; } // odottaa edelleen kelvollista näppäintä
         say('Vaihdettu.');

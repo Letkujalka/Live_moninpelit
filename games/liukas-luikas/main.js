@@ -14,11 +14,14 @@
   const ui = LL.createUI(renderer, input.keyboards);
   const keyPanel = LL.createKeyPanel(input);
   const audio = LL.createAudio();
-  const home = document.getElementById('home');
+  const links = document.getElementById('links');
+  const online = LL.createOnline();
+  const board = LL.createBoard(online);
 
   let screen = 'lobby', paused = false, items = true;
   let players = []; // { device, colorIndex, carType, ready, points }
   let race = null, raceNo = 0, rows = [];
+  let cleanTuning = true, boardStatus = ''; // tulostaulu
   let startIn = null, resultAge = 0, accumulator = 0, last = performance.now();
 
   // Valikoissa kelpaa mikä tahansa laite, myös sellainen, jolla ei pelata.
@@ -39,6 +42,7 @@
     race.cars.forEach((car, i) => { car.colorIndex = players[i].colorIndex; });
     renderer.setTrack(track);
     accumulator = 0;
+    cleanTuning = true;
     screen = 'race';
     audio.tone(330, 0.25, 0.25);
   }
@@ -128,6 +132,7 @@
       return;
     }
     if (!connected || anyPressed('start')) { paused = true; return; }
+    cleanTuning = cleanTuning && tuning.isDefault();
     const controls = players.map((p) => LL.readControls(p.device));
     accumulator += dt;
     while (accumulator >= LL.DT) { LL.stepRace(race, controls); accumulator -= LL.DT; }
@@ -137,7 +142,26 @@
       rows = LL.awardPoints(race, players);
       resultAge = 0;
       screen = 'results';
+      sendTimes();
     }
+  }
+
+  function sendTimes() {
+    boardStatus = '';
+    if (!online.enabled) return;
+    if (items) { boardStatus = 'Tulostaululle pääsee, kun aseet ovat pois päältä.'; return; }
+    if (!cleanTuning) { boardStatus = 'Ajotuntumaa on säädetty, joten aikoja ei lähetetty tulostaululle.'; return; }
+    const times = rows.filter((r) => r.car.bestLap !== null && online.names[r.player.colorIndex])
+      .map((r) => ({ track: race.track.def.id, car: r.car.type, name: online.names[r.player.colorIndex],
+        time: Math.round(r.car.bestLap * 1000) / 1000 }));
+    if (!times.length) { boardStatus = 'Anna nimi aulassa (L), niin aikasi pääsee tulostaululle.'; return; }
+    const sentFrom = race;
+    const show = (text) => { if (race === sentFrom) boardStatus = text; }; // ei myöhemmän kisan ruutuun
+    show('Lähetetään aikoja tulostaululle…');
+    online.submit(times).then((saved) => {
+      const own = saved.filter((s) => s.track === sentFrom.track.def.id && s.rank > 0);
+      show(own.length ? `Sija tulostaululla: ${own.map((s) => `${s.name} ${s.rank}.`).join('  ')}` : 'Aikoja ei hyväksytty tulostaululle.');
+    }, () => show('Tulostauluun ei saatu yhteyttä. Ajat lähetetään myöhemmin.'));
   }
 
   function updateResults(dt) {
@@ -160,26 +184,31 @@
 
     audio.update(screen === 'race' && !paused ? race.cars : []);
     renderer.frame(() => {
+      for (const p of players) p.name = online.names[p.colorIndex];
       renderer.drawWorld(race, paused ? 1 : accumulator / LL.DT);
       if (screen === 'lobby') ui.lobby(players, startIn, items);
       else if (screen === 'garage') ui.lobby(players, startIn, items, LL.seriesTracks()[raceNo].name);
       else if (screen === 'race') {
         ui.race(race, players);
         if (paused) ui.paused(players);
-      } else ui.results(rows, players, raceNo, resultAge >= 2);
+      } else ui.results(rows, players, raceNo, resultAge >= 2, boardStatus);
     });
-    home.hidden = screen !== 'lobby'; // linkki pelivalikkoon vain aulassa
+    links.hidden = screen !== 'lobby'; // linkit vain aulassa
     requestAnimationFrame(frame);
   }
 
   addEventListener('blur', () => { if (screen === 'race') paused = true; });
   addEventListener('pointerdown', audio.unlock);
+  const openPanel = (panel) => { if (panel.toggle() && screen === 'race') paused = true; };
+  document.getElementById('open-board').addEventListener('click', (e) => { e.target.blur(); openPanel(board); });
   // Muut kuin peliohjauksen näppäimet; pelaajien ohjaus kulkee GameInputin kautta.
   addEventListener('keydown', (e) => {
     audio.unlock();
-    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target.type === 'text') return;
+    if (input.keyboards.some((k) => Object.values(k.codes).includes(e.code))) return; // pelaajan oma näppäin
     if (e.code === 'KeyT') tuning.toggle();
-    else if (e.code === 'KeyN') { if (keyPanel.toggle() && screen === 'race') paused = true; }
+    else if (e.code === 'KeyN') openPanel(keyPanel);
+    else if (e.code === 'KeyL') openPanel(board);
     else if (e.code === 'KeyM') audio.toggleMute();
     else if (e.code === 'KeyF') {
       const done = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();

@@ -140,7 +140,12 @@
       applyKeys(null);
     }
 
+    // Tekstikenttään kirjoitettaessa näppäimet kuuluvat kentälle.
+    const typing = (e) => !!e.target && (/^(TEXTAREA|SELECT)$/.test(e.target.tagName) ||
+      (e.target.tagName === 'INPUT' && e.target.type === 'text'));
+
     target.addEventListener('keydown', (e) => {
+      if (typing(e)) return;
       if (!gameKeys.has(e.code) || e.ctrlKey || e.altKey || e.metaKey) return;
       e.preventDefault(); // ei vieritystä eikä kohdistuksen siirtoa
       if (e.repeat) return;

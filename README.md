@@ -37,7 +37,7 @@ Aseet kerätään laatikoista: kanuuna, konekivääri, limapommi, öljyläikkä,
 
 Näppäimistön näppäimet voi vaihtaa: paina pelissä N.
 
-F = koko näyttö, M = äänet, T = ajotuntuman säädöt.
+F = koko näyttö, M = äänet, T = ajotuntuman säädöt, L = tulostaulu ja nimet.
 
 ## Rakenne
 
@@ -52,6 +52,10 @@ F = koko näyttö, M = äänet, T = ajotuntuman säädöt.
 
 `.github/workflows/pages.yml` julkaisee sivun GitHub Pagesiin aina, kun oletushaaraan pusketaan
 ja testit menevät läpi. Repon asetuksissa *Settings → Pages → Source* pitää olla **GitHub Actions**.
+
+## Tulostaulu
+
+Parhaat kierrosajat tallentuvat Google Sheetsiin. Käyttöönotto ja toiminta: [docs/tulostaulu.md](docs/tulostaulu.md).
 
 ## Ohjaimista
 

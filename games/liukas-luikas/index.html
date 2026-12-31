@@ -9,21 +9,32 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0b0e; }
   canvas { display: block; width: 100vw; height: 100vh; }
-  #home { position: fixed; top: 12px; left: 14px; color: #ffd23f; font: 16px ui-monospace, Consolas, monospace; }
-  #home[hidden] { display: none; }
+  #links { position: fixed; top: 12px; left: 14px; font: 16px ui-monospace, Consolas, monospace; }
+  #links[hidden] { display: none; }
+  #links a, #links button { color: #ffd23f; background: none; border: 0; padding: 0; margin-right: 22px; font: inherit;
+    text-decoration: underline; cursor: pointer; }
+  #board { width: 620px; max-height: 94vh; overflow-y: auto; box-sizing: border-box; }
+  #board .names { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  #board .names input { display: block; width: 100%; box-sizing: border-box; font: inherit; padding: 4px 6px; }
+  #board .tracks button.on { background: #ffd23f; color: #000; }
+  #board select { font: inherit; padding: 5px; }
+  #board table { width: 100%; margin: 12px 0; border-collapse: collapse; }
+  #board td { padding: 4px 8px; border-bottom: 1px solid #333; }
+  #board td:last-child { text-align: right; color: #ffd23f; }
+  #board small { color: #a5a5b5; }
   #tuning { position: fixed; top: 0; right: 0; width: 300px; height: 100%; box-sizing: border-box; padding: 12px;
     overflow-y: auto; background: #14141cee; color: #eee; font: 13px/1.35 ui-monospace, Consolas, monospace; }
   body.tuning canvas { width: calc(100vw - 300px); }
   #tuning[hidden] { display: none; }
-  #keys { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 18px 24px;
+  .dialog { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 18px 24px;
     background: #14141cf5; border: 3px solid #ffd23f; color: #eee; font: 16px/1.4 ui-monospace, Consolas, monospace; }
-  #keys[hidden] { display: none; }
-  #keys h2 { margin: 0 0 8px; color: #ffd23f; font-size: 22px; }
+  .dialog[hidden] { display: none; }
+  .dialog h2 { margin: 12px 0 8px; color: #ffd23f; font-size: 22px; }
   #keys td { padding: 3px 10px 3px 0; }
-  #keys button { font: inherit; padding: 5px 10px; }
+  .dialog button { font: inherit; padding: 5px 10px; }
   #keys td button { width: 190px; background: #2a2a38; color: #fff; border: 1px solid #666; }
   #keys td button.waiting { background: #ffd23f; color: #000; }
-  #keys .message { min-height: 1.4em; color: #ffd23f; max-width: 540px; }
+  .dialog .message { min-height: 1.4em; color: #ffd23f; max-width: 540px; }
   #tuning h2 { margin: 0 0 8px; color: #ffd23f; font-size: 17px; }
   #tuning label { display: block; margin-bottom: 9px; }
   #tuning b { float: right; }
@@ -36,14 +47,25 @@
 </head>
 <body>
 <canvas id="game"></canvas>
-<a id="home" href="../../index.html">← Pelit</a>
+<nav id="links"><a href="../../index.html">← Pelit</a><button id="open-board">Tulostaulu ja nimet (L)</button></nav>
+<aside id="board" class="dialog" hidden>
+  <h2>Nimet</h2>
+  <div class="names"></div>
+  <small>Enintään 10 merkkiä. Nimi ja kierrosaika näkyvät kaikille netissä, joten käytä lempinimeä. Ilman nimeä aikaa ei lähetetä.</small>
+  <h2>Tulostaulu: paras kierros</h2>
+  <div><span class="tracks"></span> <select aria-label="Auto"></select></div>
+  <table></table>
+  <p class="message"></p>
+  <small>Ajat tallentuvat kisoista, jotka ajetaan aseet pois päältä ja oletussäädöillä.</small>
+  <p><button class="close">Valmis (L)</button></p>
+</aside>
 <aside id="tuning" hidden>
   <h2>Ajotuntuma</h2>
   <button class="close">Sulje (T)</button><button class="reset">Oletukset</button><button class="copy">Kopioi</button>
   <textarea readonly aria-label="Muutetut arvot"></textarea>
   <div class="list"></div>
 </aside>
-<aside id="keys" hidden>
+<aside id="keys" class="dialog" hidden>
   <h2>Näppäimet</h2>
   <table></table>
   <p class="message"></p>
@@ -61,6 +83,8 @@
 <script src="audio.js"></script>
 <script src="tuning.js"></script>
 <script src="keys.js"></script>
+<script src="online.js"></script>
+<script src="board.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

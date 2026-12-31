@@ -78,6 +78,8 @@
     };
     panel.querySelector('.close').addEventListener('click', toggle);
     refresh();
-    return { toggle };
+    // Tulostaululle kelpaavat vain oletussäädöillä ajetut ajat; laatikoiden asetukset eivät vaikuta.
+    const isDefault = () => items.every((it) => it.target === LL.ITEMS || it.target[it.key] === it.value);
+    return { toggle, isDefault };
   };
 })(globalThis);

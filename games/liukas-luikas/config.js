@@ -100,6 +100,11 @@
     finishTimeout: 20, // s ensimmäisen maaliintulosta
   };
 
+  // Tulostaulu (docs/tulostaulu.md). Tyhjä url = pois käytöstä.
+  // Kasvata rules-numeroa, kun ajotuntuma, autot tai radat muuttuvat niin,
+  // etteivät vanhat ajat ole enää vertailukelpoisia: taulu alkaa silloin tyhjästä.
+  LL.ONLINE = { url: '', rules: 1 };
+
   LL.PLAYER_COLORS = [
     { name: 'Punainen', main: '#e8413c', dark: '#8f1f24', light: '#ff8a7a' },
     { name: 'Sininen', main: '#3c8ce8', dark: '#1d4a8f', light: '#8cc4ff' },

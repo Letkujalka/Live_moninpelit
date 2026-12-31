@@ -10,10 +10,12 @@
   const KERB = 7;
   const FAR = 64; // etäisyyskartan ulottuma keskilinjasta
 
+  // id: pysyvä tunnus tulostaululle, sama kuin taulukon Radat-välilehdellä.
   // ground, road: LL.SURFACES-avaimet. sand on radan ulkopuolella, ice myös radan päällä.
   // Ajosuunta on pisteiden järjestys, ja maaliviiva on ensimmäisessä pisteessä.
   LL.TRACKS = [
     {
+      id: 'koti',
       name: 'Kotirata',
       ground: 'grass', road: 'asphalt',
       width: 94,
@@ -40,6 +42,7 @@
       ],
     },
     {
+      id: 'aavikko',
       name: 'Aavikkorata', // nopea, pitkiä kaaria
       ground: 'desert', road: 'asphalt',
       width: 104,
@@ -60,6 +63,7 @@
       ],
     },
     {
+      id: 'talvi',
       name: 'Talvirata', // pitkä serpentiini, jäisiä kohtia
       ground: 'snow', road: 'asphalt',
       width: 98,
@@ -81,6 +85,7 @@
       ],
     },
     {
+      id: 'metsa',
       name: 'Metsärata', // kapea ja mutkikas soratie
       ground: 'grass', road: 'gravel', kerbs: false,
       width: 88,

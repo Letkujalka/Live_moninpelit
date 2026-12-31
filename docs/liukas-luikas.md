@@ -83,7 +83,7 @@ etumatkaa on yli 60 pikseliä eli reilut kaksi autonmittaa.
 ## Tiedostot
 
 `config.js` arvot · `track.js` rata · `physics.js` auto ja törmäykset · `weapons.js` aseet ja laatikot · `race.js` kisan kulku ·
-`controls.js` napit · `keys.js` näppäinten vaihto · `render.js` piirto · `ui.js` ruudut · `audio.js` äänet · `tuning.js` säätöpaneeli · `main.js` pelin runko
+`controls.js` napit · `keys.js` näppäinten vaihto · `render.js` piirto · `ui.js` ruudut · `audio.js` äänet · `tuning.js` säätöpaneeli · `online.js` yhteys tulostauluun · `board.js` tulostaulu ja nimet · `main.js` pelin runko
 
 `config`, `track`, `physics`, `weapons`, `race` ja `controls` eivät tarvitse selainta, joten ne testataan Nodella.
 

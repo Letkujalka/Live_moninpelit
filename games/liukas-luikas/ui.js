@@ -11,6 +11,7 @@
     const both = (action) => `${keyboards[0].names[action]} tai ${keyboards[1].names[action]}`;
     const { ctx, text } = r;
     const color = (p) => LL.PLAYER_COLORS[p.colorIndex];
+    const nameOf = (p) => p.name || color(p).name;
     const dim = (a) => { ctx.fillStyle = `rgba(10,10,16,${a})`; ctx.fillRect(0, 0, W, H); };
     function panel(x, y, w, h, border) {
       ctx.fillStyle = 'rgba(22,22,32,.94)'; ctx.fillRect(x, y, w, h);
@@ -110,7 +111,7 @@
           continue;
         }
         const car = LL.CARS[p.carType];
-        text(color(p).name, x + 137, y + 25, 22, color(p).main, 'center');
+        text(nameOf(p), x + 137, y + 25, 22, color(p).main, 'center');
         ctx.drawImage(r.sprite(p.carType, p.colorIndex), x + 137 - 60, y + 40, 120, 75);
         if (!p.ready) { text('‹', x + 30, y + 78, 44, '#fff', 'center'); text('›', x + 245, y + 78, 44, '#fff', 'center'); }
         text(car.name, x + 137, y + 128, 19, '#fff', 'center');
@@ -131,7 +132,7 @@
         text(`kaasu ${gas}`, 230, y, 17); text(`jarru ${brake}`, 430, y, 17);
         text(`käsijarru ${hand}`, 650, y, 17); text(`ase ${weapon}`, 940, y, 17);
       });
-      text('F koko näyttö   M äänet   N näppäinten vaihto   T ajotuntuman säädöt', CX, 670, 16, DIM, 'center');
+      text('F koko näyttö   M äänet   N näppäimet   L tulostaulu ja nimet   T ajotuntuman säädöt', CX, 670, 16, DIM, 'center');
     }
 
     function paused(players) {
@@ -139,19 +140,19 @@
       big('TAUKO', 270, 80, ACCENT);
       const lost = players.filter((p) => !p.device.connected);
       if (lost.length) {
-        text(`Ohjain irti: ${lost.map((p) => color(p).name).join(', ')}. Kytke ja paina nappia.`, CX, 345, 22, '#ff9d5c', 'center');
+        text(`Ohjain irti: ${lost.map(nameOf).join(', ')}. Kytke ja paina nappia.`, CX, 345, 22, '#ff9d5c', 'center');
       }
       text(`Jatka: Options, ${both('start')}`, CX, 400, 20, '#fff', 'center');
       text(`Lopeta turnaus: ympyrä, ${both('b')}`, CX, 432, 20, DIM, 'center');
     }
 
-    function results(rows, players, raceNo, canContinue) {
+    function results(rows, players, raceNo, canContinue, boardStatus) {
       const last = raceNo >= LL.RACE.racesPerSeries;
       dim(0.78);
       const table = [...players].sort((a, b) => b.points - a.points);
       if (last) {
         const winners = table.filter((p) => p.points === table[0].points);
-        big(winners.length > 1 ? 'TASAPELI!' : `${color(winners[0]).name.toUpperCase()} VOITTI TURNAUKSEN!`, 90, 52,
+        big(winners.length > 1 ? 'TASAPELI!' : `${nameOf(winners[0]).toUpperCase()} VOITTI TURNAUKSEN!`, 90, 52,
           winners.length > 1 ? ACCENT : color(winners[0]).main);
       } else big(`${LL.seriesTracks()[raceNo - 1].name.toUpperCase()} ${raceNo}/${LL.RACE.racesPerSeries}`, 90, 56, ACCENT);
       panel(70, 160, 690, 350, '#444455');
@@ -161,7 +162,7 @@
         const y = 240 + i * 65;
         text(`${i + 1}.`, 95, y, 26);
         ctx.drawImage(r.sprite(row.car.type, row.player.colorIndex), 143, y - 20, 64, 40);
-        text(color(row.player).name, 225, y, 20, color(row.player).main);
+        text(nameOf(row.player), 225, y, 20, color(row.player).main);
         text(row.car.finished ? seconds(row.car.finishTime) : 'kesken', 470, y, 19, '#fff', 'right');
         text(seconds(row.car.bestLap), 630, y, 19, '#fff', 'right');
         text(`+${row.points}`, 735, y, 22, ACCENT, 'right');
@@ -171,9 +172,10 @@
       table.forEach((p, i) => {
         const y = 240 + i * 65;
         ctx.drawImage(r.sprite(p.carType, p.colorIndex), 818, y - 20, 64, 40);
-        text(color(p).name, 900, y, 20, color(p).main);
+        text(nameOf(p), 900, y, 20, color(p).main);
         text(String(p.points), 1185, y, 28, '#fff', 'right');
       });
+      if (boardStatus) text(boardStatus, CX, 540, 17, DIM, 'center');
       if (canContinue) text(`${last ? 'Uusi turnaus' : `Seuraavaksi ${LL.seriesTracks()[raceNo].name}`}: X, ${both('a')}`, CX, 575, 24, '#fff', 'center');
     }
 
