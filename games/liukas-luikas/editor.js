@@ -16,6 +16,7 @@
     pits: { name: 'Hiekkakuoppa', help: 'Hiekkaa myös ajoradan päälle, esimerkiksi hyppyrin taakse. Neliöstä muutat kokoa.' },
     ice: { name: 'Jää', help: 'Liukas kohta ajoradalla. Radan ulkopuolella jäätä ei näy.' },
     sand: { name: 'Hiekka', help: 'Hidastava alue radan ulkopuolella.' },
+    gates: { name: 'Tarkistuspiste', help: 'Kierros lasketaan, kun kaikki pisteet ajetaan järjestyksessä viivan poikki. Klikkaa rataa, niin saat uuden. Leveä viiva sallii oikaisun, kapea estää sen. Maaliviiva on aina mukana.' },
     walls: { name: 'Rengasvalli', help: 'Klikkaa radan ulkopuolelle ja raahaa päistä.' },
     trees: { name: 'Puu / kivi', help: 'Klikkaa radan ulkopuolelle.' },
   };
@@ -34,18 +35,28 @@
     function rebuild() {
       track = LL.buildTrack(def);
       def.bridges = track.bridges.map((b) => [round(b.x), round(b.y), b.pass]); // valinta seuraa risteystä
+      if (def.gates.length) def.gates = ownGates(); // kiinni radassa
       preview = LL.paintPreview(track);
       problems = LL.checkTrack(track);
       driven = null;
     }
-    // Muutos: change muokkaa kopiota. Kelvoton muutos perutaan.
+    // Muokattava tieto. Automaattiset tarkistuspisteet muuttuvat omiksi, kun niihin koskee.
+    const current = () => (tool === 'gates' && !def.gates.length ? { ...def, gates: ownGates().filter(([x, y]) => !track.zoneAt(x, y)) } : def);
+    const ownGates = () => track.gates.slice(1).map((g) => [round(g.x), round(g.y), g.width]);
+    // Kelvoton muutos perutaan.
     function commit(next) {
+      const place = tool === 'gates' && next.gates[selected];
       const clean = LL.cleanTrack(next);
       if (!clean) { say('Muutosta ei voi tehdä: rata menisi rikki.'); refresh(); return; }
       undo.push(def); redo = [];
       if (undo.length > 100) undo.shift();
       def = clean;
       save();
+      if (place) { // portit järjestyvät ajosuunnassa, joten valitun paikka listassa voi vaihtua
+        const far = ([x, y]) => Math.hypot(x - place[0], y - place[1]);
+        selected = def.gates.reduce((best, g, i) => (far(g) < far(def.gates[best]) ? i : best), 0);
+        refresh();
+      }
     }
     function save() {
       rebuild();
@@ -76,7 +87,7 @@
       $('width-value').textContent = def.width; $('laps-value').textContent = def.laps;
       for (const b of $('tools').children) b.classList.toggle('on', b.dataset.tool === tool);
       $('help').textContent = TOOLS[tool].help;
-      const item = def[tool][selected];
+      const item = current()[tool][selected];
       $('remove').disabled = !item || (tool === 'line' && def.line.length <= 4);
       $('start').hidden = tool !== 'line'; $('start').disabled = !item || selected === 0;
       $('reverse').hidden = tool !== 'line';
@@ -85,6 +96,12 @@
         const max = LL.TRACK_LIMITS.jumpWidth[1];
         $('jump').value = item[2] || max;
         $('jump-value').textContent = item[2] ? item[2] : 'koko rata';
+      }
+      $('auto-gates').hidden = tool !== 'gates'; $('auto-gates').disabled = !def.gates.length;
+      $('gate-row').hidden = !(tool === 'gates' && item);
+      if (tool === 'gates' && item) {
+        $('gate').value = item[2] || LL.TRACK_LIMITS.gateWidth[0] - 10;
+        $('gate-value').textContent = item[2] || 'automaattinen';
       }
       $('undo').disabled = !undo.length; $('redo').disabled = !redo.length;
       showProblems();
@@ -119,7 +136,7 @@
       ctx.fillStyle = '#8a8a9a'; ctx.font = '16px ui-monospace, Consolas, monospace'; ctx.textBaseline = 'middle';
       ctx.fillText('Tulospalkin alue', 12, LL.HUD_H / 2);
 
-      const shown = drag ? drag.def : def;
+      const shown = drag ? drag.def : current();
       if (drag && tool === 'line') { // kevyt esitys raahauksen ajan
         const { pts } = LL.sampleLine(shown.line, false);
         ctx.beginPath(); pts.forEach((p) => ctx.lineTo(p.x, p.y)); ctx.closePath();
@@ -128,7 +145,7 @@
         ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.stroke();
       }
       drawArrows();
-      ({ line: drawLine, walls: drawWalls, trees: drawPoints, jumps: drawPoints }[tool] || drawEllipses)(shown);
+      ({ line: drawLine, walls: drawWalls, trees: drawPoints, jumps: drawPoints, gates: drawGates }[tool] || drawEllipses)(shown);
       for (const p of problems) {
         if (p.x === undefined || drag) continue;
         ctx.strokeStyle = p.error ? '#ff3b30' : '#ff9d5c'; ctx.lineWidth = 4;
@@ -160,6 +177,20 @@
       }
       ctx.textAlign = 'left';
     }
+    function drawGates(d) {
+      ctx.font = '700 15px ui-monospace, Consolas, monospace'; ctx.textAlign = 'center';
+      track.gates.forEach((g, i) => {
+        ctx.strokeStyle = i - 1 === selected ? '#ffd23f' : i ? '#5fd0ff' : '#fff'; ctx.lineWidth = 4;
+        ctx.setLineDash(def.gates.length || !i ? [] : [8, 6]); // katkoviiva = automaattinen
+        ctx.beginPath(); ctx.moveTo(g.x + g.ty * g.left, g.y - g.tx * g.left); ctx.lineTo(g.x - g.ty * g.right, g.y + g.tx * g.right); ctx.stroke();
+        ctx.setLineDash([]);
+      });
+      d.gates.forEach(([x, y], i) => {
+        handle(x, y, i === selected, 11);
+        ctx.fillStyle = '#101014'; ctx.fillText(String(i + 1), x, y + 1);
+      });
+      ctx.textAlign = 'left';
+    }
     function drawPoints(d) { d[tool].forEach(([x, y], i) => handle(x, y, i === selected)); }
     function drawEllipses(d) {
       d[tool].forEach(([x, y, rx, ry], i) => {
@@ -186,7 +217,7 @@
     // Tartuttavat kohdat: [indeksi, x, y, siirto(kohde, x, y)]
     function grips() {
       const list = [];
-      def[tool].forEach((item, i) => {
+      current()[tool].forEach((item, i) => {
         const move = (o, x, y) => { o[0] = x; o[1] = y; };
         if (tool === 'walls') {
           const [x1, y1, x2, y2] = item;
@@ -216,7 +247,7 @@
       return best;
     }
     function insertAt(x, y) { // uuden kohteen luonti; palauttaa [def, indeksi] tai null
-      const next = copy(def), [, max] = LL.TRACK_LIMITS.lists[tool];
+      const next = copy(current()), [, max] = LL.TRACK_LIMITS.lists[tool];
       if (next[tool].length >= max) { say('Näitä ei mahdu radalle enempää.'); return null; }
       if (tool === 'line') {
         const p = track.nearest(x, y);
@@ -228,7 +259,7 @@
         next.line.splice(i + 1, 0, [x, y]);
         return [next, i + 1];
       }
-      const item = { walls: [x - 40, y, x + 40, y], trees: [x, y], jumps: [x, y] }[tool] || [x, y, 45, 30];
+      const item = { walls: [x - 40, y, x + 40, y], trees: [x, y], jumps: [x, y], gates: [x, y, 0] }[tool] || [x, y, 45, 30];
       next[tool].push(item);
       return [next, next[tool].length - 1];
     }
@@ -269,7 +300,7 @@
       if (bridge >= 0 && !grip) { swapBridge(bridge); return; }
       if (grip) {
         selected = grip[0];
-        drag = { def: copy(def), index: grip[0], move: grip[3], dx: grip[1] - x, dy: grip[2] - y, moved: false, x, y, bridge };
+        drag = { def: copy(current()), index: grip[0], move: grip[3], dx: grip[1] - x, dy: grip[2] - y, moved: false, x, y, bridge };
         // Risteyksessä voi olla kaksi pistettä päällekkäin: ne liikkuvat yhdessä.
         if (tool === 'line') {
           const [px, py] = def.line[grip[0]], twin = def.line.findIndex((q, i) => i !== grip[0] && Math.hypot(q[0] - px, q[1] - py) < 3);
@@ -305,9 +336,9 @@
 
     // --- Napit ---
     function remove() {
-      if (!def[tool][selected]) return;
+      if (!current()[tool][selected]) return;
       if (tool === 'line' && def.line.length <= 4) { say('Radassa pitää olla vähintään neljä pistettä.'); return; }
-      const next = copy(def);
+      const next = copy(current());
       next[tool].splice(selected, 1);
       selected = -1;
       commit(next);
@@ -336,6 +367,15 @@
       next.jumps[selected] = value >= LL.TRACK_LIMITS.jumpWidth[1] ? item.slice(0, 2) : [item[0], item[1], value];
       commit(next);
     });
+    [$('gate').min, $('gate').max] = [LL.TRACK_LIMITS.gateWidth[0] - 10, LL.TRACK_LIMITS.gateWidth[1]]; // pienin = automaattinen
+    $('gate').addEventListener('change', (e) => {
+      const next = copy(current()), item = next.gates[selected], value = Number(e.target.value);
+      e.target.blur();
+      if (!item) return;
+      item[2] = value < LL.TRACK_LIMITS.gateWidth[0] ? 0 : value;
+      commit(next);
+    });
+    click('auto-gates', () => { selected = -1; commit({ ...copy(def), gates: [] }); });
     $('name').maxLength = LL.TRACK_LIMITS.name;
     $('name').addEventListener('change', (e) => commit({ ...copy(def), name: e.target.value }));
     $('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });

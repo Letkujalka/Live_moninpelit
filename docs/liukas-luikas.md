@@ -76,6 +76,7 @@ Aulan linkki *Rataeditori*. Muutokset tallentuvat heti selaimen muistiin, ja oma
 turnauksen ratojen jälkeen merkinnällä *(oma)*. Niiden ajat eivät mene tulostaululle.
 
 - **Jakolinkki** sisältää koko radan (`#rata=…`), joten palvelinta ei tarvita. Avattu rata tallentuu omiin ratoihin.
+- **Tarkistuspisteet:** oletuksena tasavälein. Omina ne kiinnittyvät rataan ja järjestyvät ajosuunnassa. Viivan leveys määrää, kuinka paljon saa oikaista.
 - **Tarkistus** (`LL.checkTrack`) etsii ajettavuutta haittaavat kohdat, ja jaettaessa testikuski ajaa kierroksen. Virheellistä rataa voi kokeilla mutta ei jakaa.
 - **Linkin sisältöön ei luoteta:** `LL.decodeTrack` rajaa kaikki arvot (`LL.TRACK_LIMITS`). Jos muoto muuttuu, kasvata `VERSION`-numeroa ja pidä vanhan version purku mukana, jotta jaetut linkit toimivat.
 

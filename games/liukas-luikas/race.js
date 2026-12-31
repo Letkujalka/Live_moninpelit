@@ -59,13 +59,14 @@
   function trackPosition(race, car) {
     const { track } = race;
     const p = track.nearest(car.x, car.y, car.level);
-    const gates = track.gates, gap = track.length / gates.length;
-    let along = (p.s - gates[(car.nextGate + gates.length - 1) % gates.length].s + track.length) % track.length;
+    const { gates } = track, last = gates[(car.nextGate + gates.length - 1) % gates.length];
+    let along = (p.s - last.s + track.length) % track.length;
     if (along > track.length / 2) along -= track.length;
-    car.dist = (car.passed - 1) * gap + Math.min(along, gap); // ohitettu portti ei kerrytä matkaa
+    const laps = Math.floor((car.passed - 1) / gates.length);
+    car.dist = laps * track.length + last.from + Math.min(along, last.gap); // ohitettu portti ei kerrytä matkaa
 
     const ahead = (p.s - track.gates[car.nextGate].s + track.length) % track.length;
-    const missed = ahead > (track.length / track.gates.length) * 0.4 && ahead < track.length / 2;
+    const missed = ahead > Math.min(100, (track.length / track.gates.length) * 0.4) && ahead < track.length / 2;
     car.missedFor = missed ? car.missedFor + LL.DT : 0;
     const wrong = car.vx * p.tx + car.vy * p.ty < -60 && car.forward > 0;
     car.wrongFor = wrong ? car.wrongFor + LL.DT : 0;

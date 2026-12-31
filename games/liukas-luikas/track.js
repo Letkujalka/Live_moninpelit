@@ -291,9 +291,16 @@
       }
       return best;
     };
-    const count = def.gates || Math.max(8, Math.min(24, Math.round(length / 170))); // omilla radoilla pituuden mukaan
-    const gates = Array.from({ length: count }, (_, i) => {
-      const p = at((i * length) / count);
+    // Tarkistuspisteet eli portit. gates: määrä tasavälein, tai lista [x, y, leveys], jolloin
+    // paikka kiinnittyy rataan (leveys 0 = automaattinen). Ensimmäinen portti on aina maaliviiva.
+    const own = Array.isArray(def.gates) && def.gates.length > 0;
+    const count = Number(!own && def.gates) || Math.max(8, Math.min(24, Math.round(length / 170)));
+    const places = own
+      ? [{ p: at(0), from: 0 }, ...def.gates.map(([x, y, width]) => { const p = nearest(x, y); return { p, from: p.s, width }; })
+        .sort((a, b) => a.from - b.from)]
+      : Array.from({ length: count }, (_, i) => ({ p: at((i * length) / count), from: (i * length) / count }));
+    const gates = places.map(({ p, from, width }, i) => {
+      const gap = (i + 1 < places.length ? places[i + 1].from : length) - from; // matka seuraavalle portille
       // Portti jatkuu radan ohi niin pitkälle kuin tämä kohta on lähin osa rataa:
       // leveäksi ajaminen sallitaan, mutta mutkan yli ei voi oikaista.
       const reach = (side) => {
@@ -305,7 +312,8 @@
         }
         return r;
       };
-      return { s: p.s, x: p.x, y: p.y, tx: p.tx, ty: p.ty, level: p.bridge ? 1 : 0, left: reach(-1), right: reach(1) };
+      return { s: p.s, x: p.x, y: p.y, tx: p.tx, ty: p.ty, level: p.bridge ? 1 : 0, from, gap, width: width || 0,
+        left: width ? width / 2 : reach(-1), right: width ? width / 2 : reach(1) };
     });
     const grid = [0, 1, 2, 3].map((i) => {
       const p = at(-(34 + i * 34)), side = i % 2 ? 20 : -20;

@@ -29,6 +29,34 @@ test('tarkistus löytää tavalliset virheet', () => {
   assert.match(texts(check({ line: [[600, 300], [700, 300], [700, 400], [600, 400]] })), /lyhyt/);
 });
 
+test('omat tarkistuspisteet järjestyvät ajosuunnassa, ja kierros vaatii ne kaikki', () => {
+  const gates = [[130, 380, 0], [1150, 380, 200], [640, 110, 0]]; // väärässä järjestyksessä
+  const def = LL.cleanTrack({ ...oval, gates }), track = LL.buildTrack(def);
+  assert.deepEqual(track.gates.map((g) => Math.round(g.x / 100)), [6, 12, 6, 1]);
+  assert.equal(track.gates[1].left + track.gates[1].right, 200);
+  assert.deepEqual(LL.checkTrack(track, true), []);
+  assert.deepEqual(LL.decodeTrack(LL.encodeTrack(def)).gates, def.gates);
+  const race = LL.createRace(track, ['perus']), [car] = race.cars;
+  let before = -Infinity;
+  while (!race.over && race.time < 90) {
+    LL.stepRace(race, [LL.testDriver(car, track, 200)]);
+    if (race.time > 0 && !car.finished) assert.ok(car.dist > before - 8, 'matka kasvaa tasaisesti'), before = car.dist;
+  }
+  assert.equal(car.passed, 3 * 4 + 1);
+  assert.ok(Math.abs(car.dist - 3 * track.length) < 20);
+});
+
+test('huonot tarkistuspisteet hylätään, ja vanha linkki saa automaattiset', () => {
+  assert.match(texts(check({ gates: [[1150, 380, 0]] })), /liian pitkä/);
+  assert.match(texts(check({ gates: [[1150, 380], [1150, 370], [130, 380], [640, 110]] })), /lähekkäin/);
+  const eight = LL.TRACKS.find((t) => t.bridges);
+  assert.match(texts(LL.checkTrack(LL.buildTrack({ ...eight, gates: [[640, 380, 0], [1190, 300, 0]] }))), /sillan kohdalla/);
+  const old = JSON.parse(Buffer.from(LL.encodeTrack(LL.cleanTrack(oval)), 'base64url').toString()).slice(0, -1);
+  const def = LL.decodeTrack(Buffer.from(JSON.stringify(old)).toString('base64url'));
+  assert.deepEqual(def.gates, []);
+  assert.ok(LL.buildTrack(def).gates.length >= 8);
+});
+
 test('vino risteys hylätään', () => {
   const line = [[100, 300], [300, 480], [640, 400], [980, 320], [1180, 400], [980, 480], [640, 400], [300, 320]];
   assert.match(texts(check({ line })), /vino|lähellä|suoralla/);
