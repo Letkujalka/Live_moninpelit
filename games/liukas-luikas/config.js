@@ -74,7 +74,8 @@
       speed: 560, life: 0.6, radius: 3, spread: 0.22, keepSpeed: 0.86, spin: 1.6,
       icon: ['........', 'ssssssss', 'kkkkkkkk', 'kkkkkkkk', '..kk.yy.', '.kk..yy.', '.kk.....', '........'] },
     limapommi: { name: 'Limapommi', ammo: 1, weight: 1,
-      range: 170, flight: 0.6, radius: 38, life: 7, sticky: 0.5, slow: 0.35, slowdown: 5,
+      range: 110, speedRange: 0.45, flight: 0.6, // kantama = range + speedRange * nopeus
+      radius: 38, life: 7, sticky: 0.5, slow: 0.35, slowdown: 5,
       icon: ['...kk...', '..gggg..', '.gwgggg.', 'gwgggggg', 'gggggggg', 'gggggggg', '.gg.ggg.', '.g...g..'] },
     oljy: { name: 'Öljyläikkä', ammo: 1, weight: 1,
       radius: 20, life: 14, uses: 3, slippery: 0.9, grip: 0.15, spin: 8, safe: 2,
@@ -82,7 +83,7 @@
     turbo: { name: 'Turbo', ammo: 1, weight: 1,
       duration: 1.5, topSpeed: 1.4, engine: 2.2,
       icon: ['r...r...', 'rr..rr..', 'orr.orr.', 'yorryorr', 'yorryorr', 'orr.orr.', 'rr..rr..', 'r...r...'] },
-    puskurit: { name: 'Puskurit', ammo: 3, weight: 1, passive: true, holdTime: 12,
+    puskurit: { name: 'Puskurit', ammo: 3, weight: 1, passive: true, holdTime: 5,
       push: 270, flight: 0.5, spin: 5, safe: 1.5,
       icon: ['yy....yy', 'ks....sk', 'ksrrrrsk', 'ksrrrrsk', 'ksrrrrsk', 'ksrrrrsk', 'ks....sk', 'yy....yy'] },
   };
@@ -111,7 +112,7 @@
   // etteivät vanhat ajat ole enää vertailukelpoisia: taulu alkaa silloin tyhjästä.
   LL.ONLINE = {
     url: 'https://script.google.com/macros/s/AKfycbxmxE7OqzLa-T8Sod70cxhjullWBxYQxnGjt135RS_YhqvG9wTGguEsDwUX1QcasOGj/exec',
-    rules: 3,
+    rules: 4,
   };
 
   LL.PLAYER_COLORS = [

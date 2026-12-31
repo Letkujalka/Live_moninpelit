@@ -72,7 +72,7 @@
   }
 
   function slimeTarget(car, x, y, angle) {
-    const w = LL.WEAPONS.limapommi, range = w.range + Math.max(0, car.forward) * w.flight;
+    const w = LL.WEAPONS.limapommi, range = w.range + Math.max(0, car.forward) * w.speedRange;
     return [Math.max(20, Math.min(LL.WORLD_W - 20, x + Math.cos(angle) * range)),
       Math.max(LL.HUD_H + 20, Math.min(LL.WORLD_H - 20, y + Math.sin(angle) * range))];
   }

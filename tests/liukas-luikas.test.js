@@ -284,10 +284,10 @@ test('konekivääri ampuu sarjaa pohjassa pidettynä, hidastaa ja loppuu', () =>
 });
 
 test('limapommi hidastaa muita mutta ei heittäjää', () => {
-  const race = arena(2, [500, 670]);
+  const race = arena(2, [500, 610]);
   fireAll(race, 'limapommi', 0.8);
   assert.ok(race.cars[1].slime > 0);
-  Object.assign(race.cars[0], { x: 670, y: 660 });
+  Object.assign(race.cars[0], { x: 610, y: 660 });
   LL.stepRace(race, [NONE, NONE]);
   assert.equal(race.cars[0].slime, 0);
 });
@@ -315,7 +315,7 @@ test('turbo ylittää tavallisen huippunopeuden hetkeksi', () => {
 
 test('puskurit lennättävät toisen auton, kuluvat osumasta ja vanhenevat', () => {
   const race = arena(2, [500, 540]), [owner, other] = race.cars;
-  Object.assign(owner, { vx: 200, weapon: 'puskurit', ammo: 3, hold: 12 });
+  Object.assign(owner, { vx: 200, weapon: 'puskurit', ammo: 3, hold: LL.WEAPONS.puskurit.holdTime });
   let flew = false;
   for (let t = 0; t < 1; t += LL.DT) {
     LL.stepRace(race, [{ ...NONE, weapon: true }, NONE]);
@@ -326,7 +326,7 @@ test('puskurit lennättävät toisen auton, kuluvat osumasta ja vanhenevat', () 
   assert.equal(owner.ammo, 2);
   assert.ok(other.x - 540 > 80, `lensi ${other.x - 540}`);
   assert.ok(Math.abs(owner.angle) < 0.5); // omistaja ei pyöri
-  for (let t = 0; t < 12; t += LL.DT) LL.stepRace(race, [NONE, NONE]);
+  for (let t = 0; t < LL.WEAPONS.puskurit.holdTime; t += LL.DT) LL.stepRace(race, [NONE, NONE]);
   assert.equal(owner.weapon, null);
 });
 

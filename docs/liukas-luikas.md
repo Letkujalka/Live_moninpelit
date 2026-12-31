@@ -69,10 +69,10 @@ Puhtaalla radalla autojen kierrosajat on tasattu muutaman prosentin sisään tes
 |---|---|---|
 | Kanuuna | 2 x 3 | kolme ammusta viuhkana, osuma pyörittää ja pysäyttää, pieni rekyyli |
 | Konekivääri | 36 | leveä luotisuihku pohjassa pitäen, osumat hidastavat ja heiluttavat |
-| Limapommi | 1 | vihreä ympyrä näyttää putoamispaikan ennen heittoa, tahmea lammikko hidastaa muita 7 s |
+| Limapommi | 1 | lentää sitä kauemmas, mitä kovempaa ajaa; vihreä ympyrä näyttää putoamispaikan ennen heittoa, tahmea lammikko hidastaa muita 7 s |
 | Öljyläikkä | 1 | jää taakse ja pyörittää, kestää kolme osumaa tai 14 s |
 | Turbo | 1 | 1,5 s lisävauhtia |
-| Puskurit | 3 | toimivat itsestään: törmäyksessä toinen auto lentää; katoavat 12 sekunnissa |
+| Puskurit | 3 | toimivat itsestään: törmäyksessä toinen auto lentää; katoavat 5 sekunnissa |
 
 Ase näkyy auton päällä koko ajan. Konekiväärillä ja limapommilla on tähtäin.
 
