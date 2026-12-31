@@ -70,6 +70,15 @@ Aulassa ylös ja alas valitsevat turnauksen tai yhden radan.
 - Hypyllä pääsee kannelle tai koko sillan yli, jos on tarpeeksi korkealla sillan reunalla. Kannelle jäänyt
   voi ajaa kaiteen yli alas. Luiskasta tulleen kaiteet pitävät sillalla.
 
+## Rataeditori
+
+Aulan linkki *Rataeditori*. Muutokset tallentuvat heti selaimen muistiin, ja omat radat näkyvät aulassa
+turnauksen ratojen jälkeen merkinnällä *(oma)*. Niiden ajat eivät mene tulostaululle.
+
+- **Jakolinkki** sisältää koko radan (`#rata=…`), joten palvelinta ei tarvita. Avattu rata tallentuu omiin ratoihin.
+- **Tarkistus** (`LL.checkTrack`) etsii ajettavuutta haittaavat kohdat, ja jaettaessa testikuski ajaa kierroksen. Virheellistä rataa voi kokeilla mutta ei jakaa.
+- **Linkin sisältöön ei luoteta:** `LL.decodeTrack` rajaa kaikki arvot (`LL.TRACK_LIMITS`). Jos muoto muuttuu, kasvata `VERSION`-numeroa ja pidä vanhan version purku mukana, jotta jaetut linkit toimivat.
+
 ## Autot
 
 | Auto | Vahvuus | Heikkous |
@@ -118,7 +127,7 @@ etumatkaa on yli 60 pikseliä eli reilut kaksi autonmittaa.
 ## Tiedostot
 
 `config.js` arvot · `track.js` rata · `physics.js` auto ja törmäykset · `weapons.js` aseet ja laatikot · `race.js` kisan kulku ·
-`controls.js` napit · `keys.js` näppäinten vaihto · `render.js` piirto · `ui.js` ruudut · `audio.js` äänet · `tuning.js` säätöpaneeli · `online.js` yhteys tulostauluun · `board.js` tulostaulu ja nimet · `main.js` pelin runko
+`controls.js` napit · `keys.js` näppäinten vaihto · `render.js` piirto · `ui.js` ruudut · `audio.js` äänet · `tuning.js` säätöpaneeli · `online.js` yhteys tulostauluun · `board.js` tulostaulu ja nimet · `trackfile.js` omat radat, jakokoodi ja tarkistus · `editor.js` rataeditori · `main.js` pelin runko
 
 `config`, `track`, `physics`, `weapons`, `race` ja `controls` eivät tarvitse selainta, joten ne testataan Nodella.
 

@@ -22,6 +22,24 @@
   #board td { padding: 4px 8px; border-bottom: 1px solid #333; }
   #board td:last-child { text-align: right; color: #ffd23f; }
   #board small { color: #a5a5b5; }
+  #editor { position: fixed; inset: 0; display: flex; background: #0b0b0e; color: #eee; font: 14px/1.4 ui-monospace, Consolas, monospace; }
+  #editor[hidden], #editor [hidden] { display: none; }
+  #editor .side { width: 290px; flex: none; padding: 12px; box-sizing: border-box; overflow-y: auto; background: #14141c; }
+  #editor .view { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; }
+  #editor canvas { position: static; cursor: crosshair; touch-action: none; }
+  #editor h2 { margin: 0 0 8px; color: #ffd23f; font-size: 18px; }
+  #editor label { display: block; margin-bottom: 7px; flex: 1; min-width: 0; }
+  #editor b { float: right; color: #ffd23f; }
+  #editor input, #editor select { width: 100%; box-sizing: border-box; font: inherit; }
+  #editor input[type=text] { padding: 4px 6px; }
+  #editor button { font: inherit; padding: 5px 7px; flex: 1; }
+  #editor .row { display: flex; gap: 6px; margin-bottom: 7px; }
+  #editor .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 8px 0; }
+  #editor .tools .on, #editor .main { background: #ffd23f; color: #000; }
+  #editor .help { min-height: 5.6em; margin: 0 0 7px; color: #b9b9c8; }
+  #editor ul { list-style: none; margin: 8px 0; padding: 0; }
+  #editor .error { color: #ff7a70; } #editor .note { color: #ff9d5c; } #editor .ok { color: #5dfc6a; }
+  #editor .message { min-height: 1.4em; color: #ffd23f; margin: 6px 0; }
   #tuning { position: fixed; top: 0; right: 0; width: 300px; height: 100%; box-sizing: border-box; padding: 12px;
     overflow-y: auto; background: #14141cee; color: #eee; font: 13px/1.35 ui-monospace, Consolas, monospace; }
   body.tuning canvas { width: calc(100vw - 300px); }
@@ -47,7 +65,29 @@
 </head>
 <body>
 <canvas id="game"></canvas>
-<nav id="links"><a href="../../index.html">← Pelit</a><button id="open-board">Tulostaulu ja nimet (L)</button></nav>
+<nav id="links"><a href="../../index.html">← Pelit</a><button id="open-board">Tulostaulu ja nimet (L)</button><button id="open-editor">Rataeditori</button></nav>
+<section id="editor" hidden>
+  <div class="side">
+    <h2>Rataeditori</h2>
+    <label>Omat radat <select data-id="list"></select></label>
+    <div class="row"><select data-id="base" aria-label="Uusi rata"></select><button data-id="delete">Poista rata</button></div>
+    <label>Nimi <input type="text" data-id="name" autocomplete="off"></label>
+    <div class="row"><label>Maasto <select data-id="ground"></select></label><label>Tie <select data-id="road"></select></label></div>
+    <label>Radan leveys <b data-id="width-value"></b><input type="range" data-id="width"></label>
+    <label>Kierroksia <b data-id="laps-value"></b><input type="range" data-id="laps"></label>
+    <div data-id="tools" class="tools"></div>
+    <p data-id="help" class="help"></p>
+    <label data-id="jump-row">Hyppyrin leveys <b data-id="jump-value"></b><input type="range" data-id="jump" step="5"></label>
+    <div class="row"><button data-id="remove">Poista valittu</button><button data-id="start">Lähtö tähän</button><button data-id="reverse">Käännä suunta</button></div>
+    <div class="row"><button data-id="undo">Kumoa</button><button data-id="redo">Tee uudelleen</button></div>
+    <ul data-id="problems"></ul>
+    <div class="row"><button data-id="play" class="main">Kokeile pelissä</button><button data-id="share" class="main">Jaa linkkinä</button></div>
+    <input type="text" data-id="link" readonly hidden aria-label="Jakolinkki">
+    <p data-id="message" class="message"></p>
+    <button data-id="close">Takaisin aulaan</button>
+  </div>
+  <div class="view"><canvas></canvas></div>
+</section>
 <aside id="board" class="dialog" hidden>
   <h2>Nimet</h2>
   <div class="names"></div>
@@ -85,6 +125,8 @@
 <script src="keys.js"></script>
 <script src="online.js"></script>
 <script src="board.js"></script>
+<script src="trackfile.js"></script>
+<script src="editor.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

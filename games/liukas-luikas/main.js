@@ -1,7 +1,7 @@
 // Pelin runko: aula -> kisa -> tulokset -> auton valinta ja seuraava rata, tai uusi turnaus.
 (function () {
   'use strict';
-  const built = new Map(); // rata lasketaan vasta, kun sitä tarvitaan
+  const built = new WeakMap(); // rata lasketaan vasta, kun sitä tarvitaan
   function getTrack(raceIndex) {
     const def = LL.seriesTracks()[raceIndex];
     if (!built.has(def)) built.set(def, LL.buildTrack(def));
@@ -17,6 +17,18 @@
   const links = document.getElementById('links');
   const online = LL.createOnline();
   const board = LL.createBoard(online);
+  const store = LL.createTrackStore();
+  const editor = LL.createEditor(store, { play: (def) => { LL.chosenTrack = def; toLobby(); } });
+  let linkMessage = '';
+  // Jaettu rata tallentuu omiin ratoihin ja valitaan aulassa.
+  function openLink() {
+    const def = LL.trackFromLink(location.hash);
+    if (def === false) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    if (def) LL.chosenTrack = store.add(def).def;
+    linkMessage = def ? `Rata "${def.name}" lisättiin omiin ratoihin.` : 'Linkin rata on rikki. Pyydä linkki uudestaan.';
+    if (screen === 'lobby') renderer.setTrack(getTrack(0));
+  }
 
   let screen = 'lobby', paused = false, items = true;
   let players = []; // { device, colorIndex, carType, ready, points }
@@ -88,7 +100,8 @@
   function chooseTrack() {
     const y = players.reduce((v, p) => v || (!p.ready && Math.abs(p.device.state.y) > 0.5 ? Math.sign(p.device.state.y) : 0), 0);
     if (y && !trackDir) {
-      const list = [null, ...LL.TRACKS];
+      const list = [null, ...LL.TRACKS, ...store.defs()];
+      linkMessage = '';
       LL.chosenTrack = list[(list.indexOf(LL.chosenTrack) + y + list.length) % list.length];
       renderer.setTrack(getTrack(0));
       audio.tone(620, 0.05, 0.1);
@@ -163,6 +176,7 @@
   function sendTimes() {
     boardStatus = '';
     if (!online.enabled) return;
+    if (race.track.def.custom) { boardStatus = 'Omien ratojen ajat eivät mene tulostaululle.'; return; }
     if (!cleanTuning) { boardStatus = 'Säätöjä on muutettu (T), joten aikoja ei lähetetty tulostaululle.'; return; }
     const times = rows.filter((r) => r.car.bestLap !== null && online.names[r.player.colorIndex])
       .map((r) => ({ track: race.track.def.id, car: r.car.type, name: online.names[r.player.colorIndex],
@@ -190,6 +204,7 @@
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     input.poll();
+    if (editor.isOpen()) { requestAnimationFrame(frame); return; }
     if (screen === 'lobby') updateLobby(dt);
     else if (screen === 'garage') updateGarage(dt);
     else if (screen === 'race') updateRace(dt);
@@ -199,7 +214,7 @@
     renderer.frame(() => {
       for (const p of players) p.name = online.names[p.colorIndex];
       renderer.drawWorld(race, paused ? 1 : accumulator / LL.DT);
-      if (screen === 'lobby') ui.lobby(players, startIn, items);
+      if (screen === 'lobby') ui.lobby(players, startIn, items, null, linkMessage);
       else if (screen === 'garage') ui.lobby(players, startIn, items, LL.seriesTracks()[raceNo].name);
       else if (screen === 'race') {
         ui.race(race, players);
@@ -214,10 +229,21 @@
   addEventListener('pointerdown', audio.unlock);
   const openPanel = (panel) => { if (panel.toggle() && screen === 'race') paused = true; };
   document.getElementById('open-board').addEventListener('click', (e) => { e.target.blur(); openPanel(board); });
+  document.getElementById('open-editor').addEventListener('click', (e) => {
+    e.target.blur();
+    for (const p of players) p.ready = false; // kisa ei ala editorin aikana
+    editor.toggle(LL.chosenTrack);
+  });
+  document.querySelector('#editor [data-id=close]').addEventListener('click', () => {
+    if (LL.chosenTrack && LL.chosenTrack.custom && !store.defs().includes(LL.chosenTrack)) LL.chosenTrack = null;
+    renderer.setTrack(getTrack(0));
+  });
+  addEventListener('hashchange', openLink);
+  openLink();
   // Muut kuin peliohjauksen näppäimet; pelaajien ohjaus kulkee GameInputin kautta.
   addEventListener('keydown', (e) => {
     audio.unlock();
-    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target.type === 'text') return;
+    if (editor.isOpen() || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target.type === 'text') return;
     if (input.keyboards.some((k) => Object.values(k.codes).includes(e.code))) return; // pelaajan oma näppäin
     if (e.code === 'KeyT') tuning.toggle();
     else if (e.code === 'KeyN') openPanel(keyPanel);

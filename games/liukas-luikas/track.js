@@ -213,7 +213,7 @@
         const mark = (def.bridges || []).find(([x, y]) => Math.hypot(x - a.x, y - a.y) < 60);
         const over = mark && mark[2] === 1 ? a : c, under = over === a ? c : a;
         const cos = Math.abs(over.tx * under.tx + over.ty * under.ty), sin = Math.sqrt(1 - cos * cos);
-        found.push({ x: over.x, y: over.y, s: over.s, sin, deck: (half + half * cos) / Math.max(0.3, sin) + 12 });
+        found.push({ pass: over === a ? 1 : 2, x: over.x, y: over.y, s: over.s, sin, deck: (half + half * cos) / Math.max(0.3, sin) + 12 });
       }
     }
     for (const b of found) {
@@ -228,6 +228,7 @@
     return found;
   }
 
+  LL.sampleLine = sampleLine;
   LL.buildTrack = function (def) {
     const { pts, length } = sampleLine(def.line, def.kerbs !== false);
     const bridges = findBridges(def, pts, length);
@@ -290,8 +291,9 @@
       }
       return best;
     };
-    const gates = Array.from({ length: def.gates }, (_, i) => {
-      const p = at((i * length) / def.gates);
+    const count = def.gates || Math.max(8, Math.min(24, Math.round(length / 170))); // omilla radoilla pituuden mukaan
+    const gates = Array.from({ length: count }, (_, i) => {
+      const p = at((i * length) / count);
       // Portti jatkuu radan ohi niin pitkälle kuin tämä kohta on lähin osa rataa:
       // leveäksi ajaminen sallitaan, mutta mutkan yli ei voi oikaista.
       const reach = (side) => {

@@ -90,7 +90,7 @@
     }
 
     // next = seuraavan radan nimi, kun autoa vaihdetaan turnauksen ratojen välissä
-    function lobby(players, startIn, items, next) {
+    function lobby(players, startIn, items, next, message) {
       dim(0.72);
       if (next) {
         big(next.toUpperCase(), 105, 72, ACCENT);
@@ -98,7 +98,7 @@
       } else {
       big('LIUKAS&LUIKAS', 105, 84, ACCENT);
       const list = LL.seriesTracks();
-      text(LL.chosenTrack ? `Rata: ${LL.chosenTrack.name}` : `${list.length} radan turnaus: ${list.map((t) => t.name).join(', ')}`, CX, 165, 18,
+      text(message ? message : LL.chosenTrack ? `Rata: ${LL.chosenTrack.name}${LL.chosenTrack.custom ? ' (oma)' : ''}` : `${list.length} radan turnaus: ${list.map((t) => t.name).join(', ')}`, CX, 165, 18,
         LL.chosenTrack ? ACCENT : DIM, 'center');
       text(`Aseet ${items ? 'PÄÄLLÄ' : 'POIS'} (vaihda: Options, ${both('start')})`, CX, 193, 17, items ? ACCENT : DIM, 'center');
       }

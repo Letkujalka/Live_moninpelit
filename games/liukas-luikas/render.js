@@ -237,9 +237,17 @@
   // Vireen väri savussa: 0 = alustan oma pöly, sitten keltainen, oranssi ja täytenä sininen.
   const heatColor = (heat) => (heat > 0.9 ? '90,190,255' : heat > 0.55 ? '255,130,40' : heat > 0.2 ? '255,215,90' : null);
 
+  // Koko rata yhtenä kuvana editoria varten.
+  LL.paintPreview = function (track) {
+    const canvas = paintTrack(track), ctx = canvas.getContext('2d'), look = TREES[track.def.ground];
+    if (track.zone) ctx.drawImage(paintDeck(track), 0, 0);
+    track.def.trees.forEach(([x, y], i) => ctx.drawImage(paintTree(i % 4, look), x - 21, y - 21));
+    return canvas;
+  };
+
   LL.createRenderer = function (canvas) {
     const ctx = canvas.getContext('2d');
-    const painted = new Map(); // valmiiksi piirretyt radat
+    const painted = new WeakMap(); // valmiiksi piirretyt radat
     let track, ground, deck, trees, look;
     const sprites = {};
     function sprite(type, colorIndex) {

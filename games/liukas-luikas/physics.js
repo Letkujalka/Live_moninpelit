@@ -95,6 +95,7 @@
   // Hyppyri: air on jäljellä oleva lentoaika kuten puskurien osumassa, leap hypyn koko kesto.
   // Lentoaika kasvaa vauhdin mukana, joten hypyn pituus kasvaa vauhdin neliössä.
   const JUMP_MIN = 120, JUMP_TIME = 0.0017, JUMP_MAX = 0.8;
+  LL.JUMP_TIME = JUMP_TIME;
   LL.tryJump = function (car, jumps) {
     if (car.air > 0) return false;
     for (const j of jumps) {
