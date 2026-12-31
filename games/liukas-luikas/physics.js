@@ -11,7 +11,8 @@
 
   LL.createCar = function (type, spot) {
     return { type, x: spot.x, y: spot.y, angle: spot.angle, px: spot.x, py: spot.y, pangle: spot.angle,
-      vx: 0, vy: 0, yaw: 0, spin: 0, steer: 0, slip: 0, forward: 0, throttle: 0, surface: 'asphalt' };
+      vx: 0, vy: 0, yaw: 0, spin: 0, steer: 0, slip: 0, forward: 0, throttle: 0, surface: 'asphalt',
+      heat: 0, slideTime: 0, slideDir: 0 }; // vire 0..1 ja nykyisen luisun kesto ja suunta
   };
 
   LL.carParams = function (type) {
@@ -21,6 +22,22 @@
     p.slideCarry = Math.min(1, p.slideCarry); // yli 1 kasvattaisi vauhtia luisussa
     return p;
   };
+
+  // Vire kertyy pitkästä luisusta kaasu pohjassa. Suunnan vaihto aloittaa luisun keston
+  // alusta, joten suoralla nykiminen ei kannata. Ajoradan ulkopuolella vire katoaa nopeasti.
+  const OFFROAD_LOSS = 0.3; // s täydestä tyhjään
+  function stepHeat(car, ctl, surf, p, vf, vl, dt) {
+    const dir = Math.sign(vl);
+    const sliding = surf.road && ctl.throttle > 0.5 && vf > 0 && Math.hypot(vf, vl) > 100 &&
+      Math.atan2(Math.abs(vl), vf) > p.heatAngle * Math.PI / 180;
+    car.slideTime = sliding ? (dir === car.slideDir ? car.slideTime + dt : dt) : 0;
+    car.slideDir = dir;
+    if (Math.abs(car.spin) > 3) car.heat = 0; // pyörähdys
+    else if (!surf.road) car.heat -= dt / (OFFROAD_LOSS + 2 * (LL.CARS[car.type].offroad || 0));
+    else if (car.slideTime > p.heatHold) car.heat += dt / p.heatCharge;
+    else car.heat -= dt / p.heatFade;
+    car.heat = clamp(car.heat, 0, 1);
+  }
 
   // ctl: { steer -1..1, throttle 0..1, brake 0..1, handbrake }
   LL.stepCar = function (car, ctl, surf, dt) {
@@ -37,9 +54,11 @@
     let vf = car.vx * cos + car.vy * sin;
     let vl = -car.vx * sin + car.vy * cos;
 
-    const top = p.topSpeed * surf.speed;
+    stepHeat(car, ctl, surf, p, vf, vl, dt);
+    const lift = car.boost > 0 ? 1 : 1 + p.heatBoost * car.heat; // turbo ja vire eivät kertaudu
+    const top = p.topSpeed * surf.speed * lift;
     if (ctl.throttle > 0 && vf < top) {
-      vf += p.engine * (surf.engine || 1) * ctl.throttle * (1 - (Math.max(vf, 0) / top) ** 2) * dt;
+      vf += p.engine * lift * (surf.engine || 1) * ctl.throttle * (1 - (Math.max(vf, 0) / top) ** 2) * dt;
     }
     if (vf > top) vf -= (vf - top) * surf.slowdown * dt;
     if (ctl.brake > 0) {

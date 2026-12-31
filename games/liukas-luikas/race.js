@@ -120,7 +120,10 @@
     }
     for (const car of race.cars) {
       const force = LL.collideWorld(car, race.track.obstacles);
-      if (force > 25) race.events.push({ type: 'bump', force, cars: [car] });
+      if (force > 25) {
+        car.heat = 0;
+        race.events.push({ type: 'bump', force, cars: [car] });
+      }
       if (race.time >= 0 && !car.finished) {
         passGates(race, car);
         trackPosition(race, car);

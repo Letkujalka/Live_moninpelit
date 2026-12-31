@@ -80,7 +80,7 @@ test('jokainen pelin rata on palvelimen listalla, ja raja on alle todellisten ai
   assert.deepEqual(rows.map((r) => r[0]), LL.TRACKS.map((t) => t.id));
   for (const [id, min] of rows) {
     const { length } = LL.buildTrack(LL.TRACKS.find((t) => t.id === id));
-    assert.ok(min < length / (LL.PHYSICS.topSpeed * 1.09), id); // koko matka Kilpurin huippunopeutta
+    assert.ok(min < length / (LL.PHYSICS.topSpeed * 1.09 * (1 + LL.PHYSICS.heatBoost)), id); // koko matka Kilpurilla täydessä vireessä
   }
 });
 

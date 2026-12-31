@@ -181,6 +181,9 @@
     return c;
   }
 
+  // Vireen väri savussa: 0 = alustan oma pöly, sitten keltainen, oranssi ja täytenä sininen.
+  const heatColor = (heat) => (heat > 0.9 ? '90,190,255' : heat > 0.55 ? '255,130,40' : heat > 0.2 ? '255,215,90' : null);
+
   LL.createRenderer = function (canvas) {
     const ctx = canvas.getContext('2d');
     const painted = new Map(); // valmiiksi piirretyt radat
@@ -262,7 +265,7 @@
           const p = now[Math.random() < 0.5 ? 0 : 1];
           particles.push({ x: p[0], y: p[1], vx: car.vx * 0.15 + (Math.random() - 0.5) * 30,
             vy: car.vy * 0.15 + (Math.random() - 0.5) * 30, life: 0.6, age: 0, size: 4,
-            color: surf.dust });
+            color: (sliding && heatColor(car.heat)) || surf.dust });
         }
       }
       for (const p of particles) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; }
@@ -292,6 +295,11 @@
         ctx.translate(8, side); ctx.rotate(car.steer * 0.45);
         ctx.fillRect(-3, -1.5, 6, 3);
         ctx.restore();
+      }
+      if (car.heat > 0.2 && !(car.boost > 0)) { // vireen liekki, turboa pienempi
+        const len = 2 + car.heat * 8 + Math.random() * 3;
+        ctx.fillStyle = `rgb(${heatColor(car.heat)})`;
+        for (const side of [-5, 3]) ctx.fillRect(-14 - len, side, len, 2);
       }
       if (car.boost > 0) {
         const len = 12 + Math.random() * 10;

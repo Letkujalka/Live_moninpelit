@@ -26,6 +26,19 @@ oletuksiksi tiedostoon `games/liukas-luikas/config.js`.
 | rauhallisemman auton lapsille | Huippunopeus ja Kiihtyvyys pienemmiksi |
 | nurmen hidastavan vähemmän | Nurmi: nopeus suuremmaksi |
 
+## Vire (kokeiluversio)
+
+Pitkä luisu ajoradalla kaasu pohjassa kerää virettä, joka nostaa huippunopeutta ja kiihtyvyyttä enintään 20 %.
+
+- Virettä kertyy, kun sama luisu on kestänyt 0,35 s ja kulma on yli 12 astetta. Täyteen menee sekunti.
+  Suunnan vaihto aloittaa ajan alusta, joten rattia nykimällä ei saa virettä.
+- Suoraan ajaessa vire hiipuu kahdessa sekunnissa (Kilpurilla nopeammin).
+- Nurmella se katoaa 0,3 sekunnissa (Rallikissalla hitaammin), esteeseen osuessa ja pyörähtäessä heti.
+- Savu ja pakoputken liekki näyttävät määrän: keltainen, oranssi, täytenä sininen. Moottorin ääni nousee.
+- Turbon aikana vire ei anna lisää vauhtia.
+
+Säätimet ovat T-paneelissa nimellä *Vire*. Arvo *Vire: voima* 0 poistaa mekaniikan käytöstä.
+
 ## Radat
 
 | Rata | Alusta | Kierroksia | Luonne |
@@ -40,11 +53,11 @@ oletuksiksi tiedostoon `games/liukas-luikas/config.js`.
 | Auto | Vahvuus | Heikkous |
 |---|---|---|
 | Perusauto | tasainen kaikessa | ei loista missään |
-| Kilpuri | suurin huippunopeus | kiihtyy hitaasti, kevyehkö |
+| Kilpuri | suurin huippunopeus | kiihtyy hitaasti, kevyehkö, vire hiipuu pian |
 | Rallikissa | hyvä pito; nurmi, lumi, jää ja sora haittaavat vähemmän | hieman pienempi huippunopeus |
 | Möhkö | painava, tönii muita ja kestää osumia | kääntyy ja kiihtyy hitaammin |
 | Kirppu | kiihtyy ja kääntyy nopeimmin | hyvin kevyt, lentää osumista |
-| Liukuri | säilyttää vauhtinsa luisussa | vähän pitoa |
+| Liukuri | luisuu herkimmin, joten virettä on helppo kerätä | vähän pitoa |
 
 Auto valitaan aulassa, ja sen voi vaihtaa ratojen välissä. Usea pelaaja saa valita saman.
 Puhtaalla radalla autojen kierrosajat on tasattu muutaman prosentin sisään testikuskilla.

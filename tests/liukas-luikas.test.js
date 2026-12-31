@@ -44,6 +44,44 @@ test('luisu ei kasvata vauhtia ja slideCarry säästää sitä', () => {
   assert.ok(after(1) > after(0));
 });
 
+// Ajaa kaasu pohjassa ja kääntää täysillä puolelta toiselle halfPeriod sekunnin välein.
+function swing(halfPeriod, time, surface = 'asphalt', car = drive('asphalt', { throttle: 1 }, 4)) {
+  for (let t = 0; t < time; t += LL.DT) {
+    const steer = Math.floor(t / halfPeriod) % 2 ? -1 : 1;
+    LL.stepCar(car, { ...NONE, steer, throttle: 1 }, LL.SURFACES[surface], LL.DT);
+  }
+  return car;
+}
+
+test('pitkä luisu kerää virettä, suoralla ajo ja nykiminen eivät', () => {
+  assert.equal(drive('asphalt', { throttle: 1 }, 4).heat, 0);
+  assert.equal(swing(0.3, 3).heat, 0);
+  assert.ok(swing(9, 1.2).heat > 0.5);
+  const lift = drive('asphalt', { throttle: 0, steer: 1 }, 1.2, drive('asphalt', { throttle: 1 }, 4));
+  assert.equal(lift.heat, 0); // ilman kaasua ei virettä
+});
+
+test('täysi vire nostaa huippunopeutta ja hiipuu suoralla', () => {
+  const car = drive('asphalt', { throttle: 1 }, 5);
+  car.heat = 1;
+  drive('asphalt', { throttle: 1 }, 0.8, car);
+  assert.ok(car.forward > LL.PHYSICS.topSpeed * 1.04);
+  drive('asphalt', { throttle: 1 }, LL.PHYSICS.heatFade, car);
+  assert.equal(car.heat, 0);
+});
+
+test('vire katoaa nurmella, pyörähdyksessä ja esteeseen törmätessä', () => {
+  const hot = () => Object.assign(LL.createCar('perus', { x: 0, y: 0, angle: 0 }), { vx: 300, heat: 1 });
+  assert.equal(drive('grass', { throttle: 1 }, 0.4, hot()).heat, 0);
+  assert.equal(drive('asphalt', { throttle: 1 }, 0.02, Object.assign(hot(), { spin: 5 })).heat, 0);
+  assert.ok(drive('grass', { throttle: 1 }, 0.4, Object.assign(hot(), { type: 'ralli' })).heat > 0.5);
+  const race = LL.createRace(track, ['perus']);
+  race.time = 1;
+  Object.assign(race.cars[0], { x: LL.WORLD_W - 16, y: 360, angle: 0, vx: 300, heat: 1 });
+  for (let i = 0; i < 10; i++) LL.stepRace(race, [NONE]);
+  assert.equal(race.cars[0].heat, 0);
+});
+
 test('käsijarru lisää luisua', () => {
   const slip = (handbrake) => drive('asphalt', { steer: 1, handbrake }, 0.4, drive('asphalt', { throttle: 1 }, 4)).slip;
   assert.ok(slip(true) > slip(false));

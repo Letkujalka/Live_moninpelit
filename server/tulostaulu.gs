@@ -24,7 +24,7 @@ function setup() {
   if (!book.getSheetByName(TRACKS)) {
     const sheet = book.insertSheet(TRACKS);
     sheet.appendRow(['Rata', 'Nopein mahdollinen kierros (s)']);
-    [['koti', 9], ['aavikko', 8], ['talvi', 11], ['metsa', 9]].forEach((row) => sheet.appendRow(row));
+    [['koti', 7], ['aavikko', 6], ['talvi', 9], ['metsa', 8]].forEach((row) => sheet.appendRow(row));
     sheet.setFrozenRows(1);
   }
 }

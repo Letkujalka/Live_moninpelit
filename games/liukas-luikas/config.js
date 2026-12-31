@@ -14,11 +14,17 @@
     ['coast', 70, 0, 400, 5, 'Moottorijarrutus', 'Hidastuvuus ilman kaasua'],
     ['grip', 680, 100, 1500, 10, 'Pito', 'Pienempi arvo = enemmän luisua'],
     ['gripSharpness', 7, 1, 25, 0.5, 'Pidon terävyys', 'Kuinka nopeasti luisu loppuu'],
-    ['slideCarry', 0.7, 0, 1, 0.05, 'Vauhti luisussa', '1 = luisu ei syö vauhtia, 0 = syö paljon'],
+    ['slideCarry', 0.8, 0, 1, 0.05, 'Vauhti luisussa', '1 = luisu ei syö vauhtia, 0 = syö paljon'],
     ['turnRate', 4.7, 1, 8, 0.1, 'Kääntyvyys', 'Kääntymisnopeus'],
     ['highSpeedSteer', 0.25, 0, 0.8, 0.05, 'Vakaus vauhdissa', 'Paljonko ohjaus jäykistyy huippunopeudessa'],
     ['turnResponse', 12, 2, 30, 1, 'Ohjauksen herkkyys', 'Kuinka nopeasti auto vastaa rattiin'],
     ['steerSpeed', 8, 1, 20, 0.5, 'Ratin nopeus', 'Pehmentää näppäimistön ohjausta'],
+    // Vire: pitkä luisu ajoradalla nostaa huippunopeutta (physics.js: stepHeat)
+    ['heatBoost', 0.2, 0, 0.6, 0.01, 'Vire: voima', 'Täyden vireen lisä huippunopeuteen, 0 = pois'],
+    ['heatCharge', 1, 0.2, 4, 0.1, 'Vire: kertyminen', 'Sekunteja luisua tyhjästä täyteen'],
+    ['heatFade', 2, 0.3, 8, 0.1, 'Vire: hiipuminen', 'Sekunteja täydestä tyhjään suoraan ajaessa'],
+    ['heatHold', 0.35, 0, 1, 0.05, 'Vire: luisun kesto', 'Näin kauan samaan suuntaan, ennen kuin virettä kertyy'],
+    ['heatAngle', 12, 3, 45, 1, 'Vire: luisun jyrkkyys', 'Pienin luisukulma asteina'],
     ['handbrakeGrip', 0.35, 0.05, 1, 0.05, 'Käsijarrun pito', 'Pidosta jäljellä käsijarrulla'],
     ['handbrakeTurn', 1.3, 1, 2.5, 0.05, 'Käsijarrun kääntö', 'Kääntyvyyden kerroin käsijarrulla'],
     ['bounce', 0.35, 0, 1, 0.05, 'Kimmoisuus', 'Törmäysten kimmoisuus'],
@@ -43,16 +49,16 @@
   // offroad: 0..1, kuinka suuren osan huonon alustan haitasta auto välttää.
   LL.CARS = {
     perus: { name: 'Perusauto', info: 'Tasainen kaikessa', mass: 1, offroad: 0, tune: {} },
-    kilpuri: { name: 'Kilpuri', info: 'Nopein, kiihtyy hitaasti', mass: 0.85, offroad: 0,
-      tune: { topSpeed: 1.09, engine: 0.78 } },
+    kilpuri: { name: 'Kilpuri', info: 'Nopein, vire hiipuu pian', mass: 0.85, offroad: 0,
+      tune: { topSpeed: 1.09, engine: 0.78, heatFade: 0.7 } },
     ralli: { name: 'Rallikissa', info: 'Pitää lumella ja nurmella', mass: 1, offroad: 0.45,
       tune: { topSpeed: 0.97, grip: 1.15 } },
     mohko: { name: 'Möhkö', info: 'Painava töniä, laiska kääntyä', mass: 1.7, offroad: 0.15,
       tune: { engine: 0.93, turnRate: 0.9 } },
     kirppu: { name: 'Kirppu', info: 'Ketterä, mutta lentää osumista', mass: 0.6, offroad: 0,
       tune: { topSpeed: 0.95, engine: 1.3, turnRate: 1.12 } },
-    liukuri: { name: 'Liukuri', info: 'Luisuu ja säilyttää vauhtinsa', mass: 0.95, offroad: 0,
-      tune: { grip: 0.8, slideCarry: 1.35, turnRate: 1.08 } },
+    liukuri: { name: 'Liukuri', info: 'Luisuu herkästi, virittyy helposti', mass: 0.95, offroad: 0,
+      tune: { grip: 0.8, slideCarry: 1.06, turnRate: 1.08 } },
   };
 
   // Aseet. Yhteiset kentät: ammo = panokset, weight = yleisyys laatikoissa,
@@ -105,7 +111,7 @@
   // etteivät vanhat ajat ole enää vertailukelpoisia: taulu alkaa silloin tyhjästä.
   LL.ONLINE = {
     url: 'https://script.google.com/macros/s/AKfycbxmxE7OqzLa-T8Sod70cxhjullWBxYQxnGjt135RS_YhqvG9wTGguEsDwUX1QcasOGj/exec',
-    rules: 1,
+    rules: 2,
   };
 
   LL.PLAYER_COLORS = [
