@@ -45,7 +45,7 @@ Osoite ei ole salaisuus: se näkyy pelin koodissa joka tapauksessa.
 
 1. Pelaaja antaa aulassa nimen (L), enintään 10 merkkiä.
 2. Kisan jälkeen peli lähettää jokaisen nimetyn pelaajan parhaan kierroksen. Mukaan kelpaavat vain
-   kisat, joissa aseet ovat pois päältä ja ajotuntuma on oletuksilla.
+   kisat, joissa kaikki T-paneelin säädöt ovat oletuksilla. Aseita ja turboa saa käyttää.
 3. Ohjelma tarkistaa nimen, radan ja sen, että aika on mahdollinen. Taulukkoon jää yksi rivi
    pelaajaa, autoa ja rataa kohden, ja vain parempi aika korvaa vanhan.
 4. Peli näyttää sijan tulosruudussa ja koko taulun L-näppäimestä.
@@ -56,7 +56,7 @@ Osoite ei ole salaisuus: se näkyy pelin koodissa joka tapauksessa.
 - **Piilota aika:** kirjoita `x` sarakkeeseen *Piilota*. Rivin poistaminenkin käy, mutta silloin sama
   nimi voi palata. Muutos näkyy pelissä noin minuutissa.
 - **Uusi rata:** lisää sen tunnus ja nopein mahdollinen kierros välilehdelle *Radat*.
-- **Ajotuntuma muuttuu:** kasvata `LL.ONLINE.rules`-numeroa. Taulu alkaa tyhjästä, mutta vanhat
+- **Ajotuntuma tai aseet muuttuvat:** kasvata `LL.ONLINE.rules`-numeroa. Taulu alkaa tyhjästä, mutta vanhat
   rivit säilyvät taulukossa.
 - **Ohjelma muuttuu:** liitä uusi koodi ja valitse **Ota käyttöön → Käyttöönottojen hallinta →
   muokkaa (kynä) → Versio: Uusi versio**. Näin osoite pysyy samana. "Uusi käyttöönotto" vaihtaisi sen.

@@ -91,6 +91,7 @@ function memory() {
 test('peli ja palvelin toimivat yhdessä, ja katkos lähetetään myöhemmin', async () => {
   const s = server(), storage = memory();
   let down = true;
+  const real = LL.ONLINE.url;
   LL.ONLINE.url = 'https://esimerkki/exec';
   const fetch = async (url, init) => {
     if (down) throw new Error('ei verkkoa');
@@ -103,7 +104,7 @@ test('peli ja palvelin toimivat yhdessä, ja katkos lähetetään myöhemmin', a
   assert.deepEqual(saved.map((x) => x.rank), [2, 1]);
   assert.equal(storage.d['liukas-luikas.pending'], '[]');
   assert.equal((await online.load()).length, 2);
-  LL.ONLINE.url = '';
+  LL.ONLINE.url = real;
 });
 
 test('nimi siistitään samoihin sääntöihin kuin palvelimella', () => {

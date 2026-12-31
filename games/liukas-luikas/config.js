@@ -103,7 +103,10 @@
   // Tulostaulu (docs/tulostaulu.md). Tyhjä url = pois käytöstä.
   // Kasvata rules-numeroa, kun ajotuntuma, autot tai radat muuttuvat niin,
   // etteivät vanhat ajat ole enää vertailukelpoisia: taulu alkaa silloin tyhjästä.
-  LL.ONLINE = { url: '', rules: 1 };
+  LL.ONLINE = {
+    url: 'https://script.google.com/macros/s/AKfycbxmxE7OqzLa-T8Sod70cxhjullWBxYQxnGjt135RS_YhqvG9wTGguEsDwUX1QcasOGj/exec',
+    rules: 1,
+  };
 
   LL.PLAYER_COLORS = [
     { name: 'Punainen', main: '#e8413c', dark: '#8f1f24', light: '#ff8a7a' },

@@ -149,8 +149,7 @@
   function sendTimes() {
     boardStatus = '';
     if (!online.enabled) return;
-    if (items) { boardStatus = 'Tulostaululle pääsee, kun aseet ovat pois päältä.'; return; }
-    if (!cleanTuning) { boardStatus = 'Ajotuntumaa on säädetty, joten aikoja ei lähetetty tulostaululle.'; return; }
+    if (!cleanTuning) { boardStatus = 'Säätöjä on muutettu (T), joten aikoja ei lähetetty tulostaululle.'; return; }
     const times = rows.filter((r) => r.car.bestLap !== null && online.names[r.player.colorIndex])
       .map((r) => ({ track: race.track.def.id, car: r.car.type, name: online.names[r.player.colorIndex],
         time: Math.round(r.car.bestLap * 1000) / 1000 }));

@@ -78,8 +78,9 @@
     };
     panel.querySelector('.close').addEventListener('click', toggle);
     refresh();
-    // Tulostaululle kelpaavat vain oletussäädöillä ajetut ajat; laatikoiden asetukset eivät vaikuta.
-    const isDefault = () => items.every((it) => it.target === LL.ITEMS || it.target[it.key] === it.value);
+    // Tulostaululle kelpaavat vain oletussäädöillä ajetut ajat. Myös laatikoiden asetukset
+    // lasketaan, koska niillä saisi turboja lähes rajattomasti.
+    const isDefault = () => items.every((it) => it.target[it.key] === it.value);
     return { toggle, isDefault };
   };
 })(globalThis);
