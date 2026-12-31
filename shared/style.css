@@ -14,3 +14,10 @@ a { color:var(--accent); }
 meter { width:100%; }
 .btn { display:inline-block; padding:0 .4rem; margin:.1rem; border:1px solid #555; color:var(--dim); }
 .btn.on { background:var(--accent); color:#000; }
+a.card { color:var(--text); text-decoration:none; }
+a.card:hover, a.card:focus-visible { border-color:var(--accent); outline:none; }
+.game { display:grid; grid-template-columns:3fr 2fr; gap:1.5rem; align-items:center; }
+.game img { display:block; width:100%; height:auto; }
+.game h2 { font-size:1.8rem; color:var(--accent); }
+.play { display:block; width:max-content; margin-top:1.2rem; padding:.5rem 2rem; background:var(--accent); color:#000; font-size:1.3rem; }
+@media (max-width:700px) { body { padding:1rem; } .game { grid-template-columns:1fr; } }

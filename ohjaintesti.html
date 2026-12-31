@@ -4,20 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>Ohjaintesti</title>
+<link rel="icon" href="shared/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="shared/style.css">
 </head>
 <body>
 <main>
   <p><a href="index.html">← Pelit</a></p>
   <h1>Ohjaintesti</h1>
-  <p>Ohjain tulee näkyviin, kun painat siitä jotain nappia. Liity: X, Enter tai E. Poistu: ympyrä, - tai Q.</p>
-  <p class="dim">Kokeile myös, toimivatko nuolet ja WASD yhtä aikaa: moni näppäimistö hukkaa osan samanaikaisista painalluksista.</p>
+  <p>Ohjain tulee näkyviin, kun painat siitä jotain nappia. <span id="help"></span></p>
+  <p class="dim">Kokeile myös, toimivatko molempien näppäimistöpelaajien näppäimet yhtä aikaa: moni näppäimistö hukkaa osan samanaikaisista painalluksista.</p>
   <div id="devices" class="grid"></div>
 </main>
 <script src="shared/input.js"></script>
 <script>
   const COLORS = ['#ff4d4d', '#4da6ff', '#5ddc6a', '#ffd23f'];
   const input = GameInput.create({ maxPlayers: 4 });
+  const both = (action) => input.keyboards.map((k) => k.names[action]).join(' tai ');
+  document.getElementById('help').textContent = `Liity: X, ${both('a')}. Poistu: ympyrä, ${both('b')}.`;
   const root = document.getElementById('devices');
   const cards = new Map();
 

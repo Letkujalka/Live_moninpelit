@@ -3,9 +3,11 @@
 Selaimessa toimivia paikallisia moninpelejä vanhojen DOS-klassikoiden hengessä.
 2–4 pelaajaa, yksi näyttö: 1–2 näppäimistöllä ja 1–3 PS4/PS5-ohjaimilla.
 
-## Käynnistys
+## Pelaa
 
-Avaa `index.html` selaimessa (Chrome, Edge tai Firefox). Asennusta, palvelinta tai verkkoa ei tarvita.
+**https://letkujalka.github.io/Live_moninpelit/**
+
+Peli toimii myös ilman verkkoa: lataa repo ja avaa `index.html` selaimessa (Chrome, Edge tai Firefox). Asennusta, palvelinta tai verkkoa ei tarvita.
 Aja ensin **Ohjaintesti**.
 
 | | Näppäimistö 1 | Näppäimistö 2 | PS4/PS5 |
@@ -45,6 +47,11 @@ F = koko näyttö, M = äänet, T = ajotuntuman säädöt.
 - `games/<peli>/`: yksi kansio per peli
 - `docs/`: suunnitelmat ja avoimet kysymykset ([Liukas&Luikas](docs/liukas-luikas.md))
 - `tests/`: `npm test` (Node 22, ei riippuvuuksia)
+
+## Julkaisu
+
+`.github/workflows/pages.yml` julkaisee sivun GitHub Pagesiin aina, kun oletushaaraan pusketaan
+ja testit menevät läpi. Repon asetuksissa *Settings → Pages → Source* pitää olla **GitHub Actions**.
 
 ## Ohjaimista
 

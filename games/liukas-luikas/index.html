@@ -4,9 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>Liukas&amp;Luikas</title>
+<meta name="description" content="Luisuva ajopeli 1–4 pelaajalle samalla näytöllä.">
+<link rel="icon" href="../../shared/icon.svg" type="image/svg+xml">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0b0e; }
   canvas { display: block; width: 100vw; height: 100vh; }
+  #home { position: fixed; top: 12px; left: 14px; color: #ffd23f; font: 16px ui-monospace, Consolas, monospace; }
+  #home[hidden] { display: none; }
   #tuning { position: fixed; top: 0; right: 0; width: 300px; height: 100%; box-sizing: border-box; padding: 12px;
     overflow-y: auto; background: #14141cee; color: #eee; font: 13px/1.35 ui-monospace, Consolas, monospace; }
   body.tuning canvas { width: calc(100vw - 300px); }
@@ -32,6 +36,7 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<a id="home" href="../../index.html">← Pelit</a>
 <aside id="tuning" hidden>
   <h2>Ajotuntuma</h2>
   <button class="close">Sulje (T)</button><button class="reset">Oletukset</button><button class="copy">Kopioi</button>

@@ -14,6 +14,7 @@
   const ui = LL.createUI(renderer, input.keyboards);
   const keyPanel = LL.createKeyPanel(input);
   const audio = LL.createAudio();
+  const home = document.getElementById('home');
 
   let screen = 'lobby', paused = false, items = true;
   let players = []; // { device, colorIndex, carType, ready, points }
@@ -167,6 +168,7 @@
         if (paused) ui.paused(players);
       } else ui.results(rows, players, raceNo, resultAge >= 2);
     });
+    home.hidden = screen !== 'lobby'; // linkki pelivalikkoon vain aulassa
     requestAnimationFrame(frame);
   }
 
