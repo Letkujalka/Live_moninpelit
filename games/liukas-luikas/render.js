@@ -75,6 +75,7 @@
       ctx.stroke();
       ctx.restore();
     }
+    if (track.zone) paintBridge(ctx, track, 1);
     for (const j of track.jumps) paintJump(ctx, j);
     track.def.walls.forEach(([x1, y1, x2, y2]) => { // rengasvallit
       const n = Math.round(Math.hypot(x2 - x1, y2 - y1) / 12);
@@ -94,6 +95,37 @@
       }
     });
     return canvas;
+  }
+
+  // Silta: part 1 = luiskat ja kannen varjo maahan, 2 = kansi, joka piirretään alittavien autojen päälle.
+  function paintBridge(ctx, track, part) {
+    const { zone, top, pts, half } = track;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const k = y * W + x;
+        if (part === 1 && zone[k] === 0 && x > 9 && y > 9 && zone[k - 9 * W - 9] === 2) {
+          ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x, y, 1, 1);
+        }
+        if (zone[k] !== part) continue;
+        const p = pts[top[k]], across = Math.abs(-(x - p.x) * p.ty + (y - p.y) * p.tx);
+        const along = p.s + (x - p.x) * p.tx + (y - p.y) * p.ty;
+        const f = hash(x, y) * 9 + hash(x >> 2, (y >> 2) + 9999) * 6;
+        let g = 78 + p.lift * 22 + f;
+        if (across > half + 5) ctx.fillStyle = '#2b2b33';
+        else if (across > half) ctx.fillStyle = Math.floor(along / 8) % 3 ? '#c9ccd6' : '#8d93a8'; // kaide
+        else {
+          if (part === 2 && ((along % 26) + 26) % 26 < 2) g -= 22; // kannen saumat
+          if (part === 1 && ((along % 11) + 11) % 11 < 2) g += 14; // luiskan urat
+          ctx.fillStyle = `rgb(${g | 0},${g | 0},${(g + 8) | 0})`;
+        }
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+  function paintDeck(track) {
+    const c = makeCanvas(W, H);
+    paintBridge(c.getContext('2d'), track, 2);
+    return c;
   }
 
   // Hyppyri: vaalenee kohti huulta, nuolet näyttävät suunnan ja huulen takana on varjo.
@@ -208,15 +240,19 @@
   LL.createRenderer = function (canvas) {
     const ctx = canvas.getContext('2d');
     const painted = new Map(); // valmiiksi piirretyt radat
-    let track, ground, trees, look;
+    let track, ground, deck, trees, look;
     const sprites = {};
     function sprite(type, colorIndex) {
       const key = `${type}/${colorIndex}`;
       return (sprites[key] = sprites[key] || paintCar(type, colorIndex));
     }
-    const skid = makeCanvas(W * SKID_SCALE, H * SKID_SCALE), skidCtx = skid.getContext('2d');
-    skidCtx.scale(SKID_SCALE, SKID_SCALE);
-    skidCtx.lineWidth = 3;
+    // Jarrutusjäljet tasoittain: [maa, silta]
+    const skids = [0, 1].map(() => {
+      const c = makeCanvas(W * SKID_SCALE, H * SKID_SCALE), s = c.getContext('2d');
+      s.scale(SKID_SCALE, SKID_SCALE);
+      s.lineWidth = 3;
+      return s;
+    });
     const icons = {};
     for (const [key, w] of Object.entries(LL.WEAPONS)) {
       icons[key] = makeCanvas(8, 8);
@@ -225,21 +261,21 @@
         if (ch !== '.') { c.fillStyle = LL.ICON_COLORS[ch]; c.fillRect(x, y, 1, 1); }
       }));
     }
-    let view = { scale: 1, ox: 0, oy: 0 }, scaled = null;
+    let view = { scale: 1, ox: 0, oy: 0 }, scaled = null, scaledDeck = null;
     let particles = [], wheels = new Map(), shake = 0;
 
     function setTrack(next) {
       if (!painted.has(next)) {
         const treeLook = TREES[next.def.ground];
-        painted.set(next, { ground: paintTrack(next), look: treeLook,
+        painted.set(next, { ground: paintTrack(next), deck: next.zone ? paintDeck(next) : null, look: treeLook,
           trees: next.def.trees.map((_, i) => paintTree(i % 4, treeLook)) });
       }
       track = next;
-      ({ ground, trees, look } = painted.get(next));
+      ({ ground, deck, trees, look } = painted.get(next));
       scaled = null;
       clear();
     }
-    function clear() { skidCtx.clearRect(0, 0, W, H); particles = []; wheels = new Map(); shake = 0; }
+    function clear() { for (const s of skids) s.clearRect(0, 0, W, H); particles = []; wheels = new Map(); shake = 0; }
 
     // Suurennus kokonaisluvulla terävänä ja siitä pehmeästi näytön kokoon:
     // pikselit pysyvät tasakokoisina myös, kun ikkuna ei ole täysi kerrannainen.
@@ -251,13 +287,18 @@
       const scale = Math.min(w / W, h / H);
       view = { scale, ox: Math.round((w - W * scale) / 2), oy: Math.round((h - H * scale) / 2) };
       const n = Math.max(1, Math.ceil(scale - 0.01));
-      const big = makeCanvas(W * n, H * n), bigCtx = big.getContext('2d');
-      bigCtx.imageSmoothingEnabled = false;
-      bigCtx.drawImage(ground, 0, 0, big.width, big.height);
-      scaled = makeCanvas(Math.max(1, Math.round(W * scale)), Math.max(1, Math.round(H * scale)));
-      const sc = scaled.getContext('2d');
-      sc.imageSmoothingQuality = 'high';
-      sc.drawImage(big, 0, 0, scaled.width, scaled.height);
+      const enlarge = (image) => {
+        const big = makeCanvas(W * n, H * n), bigCtx = big.getContext('2d');
+        bigCtx.imageSmoothingEnabled = false;
+        bigCtx.drawImage(image, 0, 0, big.width, big.height);
+        const out = makeCanvas(Math.max(1, Math.round(W * scale)), Math.max(1, Math.round(H * scale)));
+        const sc = out.getContext('2d');
+        sc.imageSmoothingQuality = 'high';
+        sc.drawImage(big, 0, 0, out.width, out.height);
+        return out;
+      };
+      scaled = enlarge(ground);
+      scaledDeck = deck && enlarge(deck);
     }
 
     function text(str, x, y, size, color, align, weight) {
@@ -275,6 +316,7 @@
         const cos = Math.cos(car.angle), sin = Math.sin(car.angle);
         const now = [-6, 6].map((side) => [car.x - cos * 8 - sin * side, car.y - sin * 8 + cos * side]);
         const old = wheels.get(car);
+        const skidCtx = skids[car.level || 0];
         if (marks && old) {
           skidCtx.strokeStyle = surf.loose ? (car.surface === 'snow' ? 'rgba(110,130,160,.2)' : 'rgba(70,50,25,.16)') : `rgba(15,15,18,${Math.min(0.45, car.slip / 400)})`;
           now.forEach((p, i) => {
@@ -285,7 +327,7 @@
         if (marks && Math.random() < dt * 45) {
           const p = now[Math.random() < 0.5 ? 0 : 1];
           particles.push({ x: p[0], y: p[1], vx: car.vx * 0.15 + (Math.random() - 0.5) * 30,
-            vy: car.vy * 0.15 + (Math.random() - 0.5) * 30, life: 0.6, age: 0, size: 4,
+            vy: car.vy * 0.15 + (Math.random() - 0.5) * 30, life: 0.6, age: 0, size: 4, level: car.level,
             color: (sliding && heatColor(car.heat)) || surf.dust });
         }
       }
@@ -298,7 +340,7 @@
       const color = LL.SURFACES[car.surface].dust;
       for (let i = 0; i < 14; i++) {
         const a = i / 14 * Math.PI * 2, v = 50 + Math.random() * 40;
-        particles.push({ x: car.x, y: car.y, vx: Math.cos(a) * v + car.vx * 0.3, vy: Math.sin(a) * v + car.vy * 0.3, life: 0.5, age: 0, size: 5, color });
+        particles.push({ x: car.x, y: car.y, vx: Math.cos(a) * v + car.vx * 0.3, vy: Math.sin(a) * v + car.vy * 0.3, life: 0.5, age: 0, size: 5, level: car.level, color });
       }
     }
 
@@ -312,12 +354,13 @@
       ctx.save();
       ctx.globalAlpha = car.finished ? 0.5 : 1;
       const jump = LL.airHeight(car);
+      const lift = car.level ? track.liftAt(car.x, car.y) : 0; // sillalla auto on hieman lähempänä
       const shadow = 3 + jump * 16;
       ctx.translate(x + shadow, y + shadow); ctx.rotate(angle);
       ctx.fillStyle = 'rgba(0,0,0,.3)';
       ctx.fillRect(-13, -7, 26, 14);
       ctx.rotate(-angle); ctx.translate(-shadow, -shadow); ctx.rotate(angle);
-      ctx.scale(1 + jump * 0.4, 1 + jump * 0.4);
+      ctx.scale(1 + jump * 0.4 + lift * 0.12, 1 + jump * 0.4 + lift * 0.12);
       ctx.fillStyle = '#17171b';
       for (const side of [-6.5, 6.5]) {
         ctx.save();
@@ -344,6 +387,42 @@
       ctx.restore();
     }
 
+    // Sillan alla oleva auto näkyy ääriviivana.
+    function drawHidden(car, alpha) {
+      const [x, y, angle] = pose(car, alpha);
+      ctx.save();
+      ctx.translate(x, y); ctx.rotate(angle);
+      ctx.globalAlpha = 0.75;
+      ctx.strokeStyle = LL.PLAYER_COLORS[car.colorIndex].light; ctx.lineWidth = 2;
+      ctx.setLineDash([5, 3]);
+      ctx.strokeRect(-13, -7, 26, 14);
+      ctx.restore();
+    }
+
+    // Yhden tason jäljet, kappaleet, autot ja savu. Korkealla lentävä auto kuuluu ylätasolle.
+    function drawLevel(race, alpha, level) {
+      const levelOf = (o) => (scaledDeck ? o.level || 0 : 0);
+      const here = (o) => levelOf(o) === level;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(skids[level].canvas, 0, 0, W, H);
+      ctx.imageSmoothingEnabled = false;
+      if (race) {
+        const cars = race.cars.filter((c) => (scaledDeck && LL.airHeight(c) >= 0.5 && track.zoneAt(c.x, c.y) === 0 ? 1 : levelOf(c)) === level);
+        const flying = (e) => (e.level === undefined && scaledDeck ? level === 1 : here(e)); // limapallo on aina ylinnä
+        for (const e of race.entities) if (e.draw && e.layer !== 'air' && here(e)) e.draw(ctx);
+        for (const box of race.boxes) if (here(box)) LL.drawBox(ctx, box);
+        for (const car of cars) LL.drawAim(ctx, car, ...pose(car, alpha), LL.PLAYER_COLORS[car.colorIndex].main);
+        for (const car of cars.sort((a, b) => b.finished - a.finished || LL.airHeight(a) - LL.airHeight(b))) drawCar(car, alpha, race.time);
+        for (const e of race.entities) if (e.draw && e.layer === 'air' && flying(e)) e.draw(ctx);
+      }
+      for (const p of particles) {
+        if (!here(p)) continue;
+        const t = p.age / p.life, s = Math.round(p.size + t * 7);
+        ctx.fillStyle = `rgba(${p.color},${(1 - t) * 0.45})`;
+        ctx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), s, s);
+      }
+    }
+
     function drawWorld(race, alpha) {
       const { scale } = view;
       const sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
@@ -353,20 +432,13 @@
       ctx.beginPath(); ctx.rect(view.ox, view.oy, W * scale, H * scale); ctx.clip();
       ctx.drawImage(scaled, view.ox + sx * scale, view.oy + sy * scale);
       ctx.setTransform(scale, 0, 0, scale, view.ox + sx * scale, view.oy + sy * scale);
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(skid, 0, 0, W, H);
-      ctx.imageSmoothingEnabled = false;
-      if (race) {
-        for (const e of race.entities) if (e.draw && e.layer !== 'air') e.draw(ctx);
-        for (const box of race.boxes) LL.drawBox(ctx, box);
-        for (const car of race.cars) LL.drawAim(ctx, car, ...pose(car, alpha), LL.PLAYER_COLORS[car.colorIndex].main);
-        for (const car of [...race.cars].sort((a, b) => b.finished - a.finished || LL.airHeight(a) - LL.airHeight(b))) drawCar(car, alpha, race.time);
-        for (const e of race.entities) if (e.draw && e.layer === 'air') e.draw(ctx);
-      }
-      for (const p of particles) {
-        const t = p.age / p.life, s = Math.round(p.size + t * 7);
-        ctx.fillStyle = `rgba(${p.color},${(1 - t) * 0.45})`;
-        ctx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), s, s);
+      drawLevel(race, alpha, 0);
+      if (scaledDeck) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(scaledDeck, view.ox + sx * scale, view.oy + sy * scale);
+        ctx.setTransform(scale, 0, 0, scale, view.ox + sx * scale, view.oy + sy * scale);
+        if (race) for (const car of race.cars) if (!car.level && track.zoneAt(car.x, car.y) === 2) drawHidden(car, alpha);
+        drawLevel(race, alpha, 1);
       }
       track.def.trees.forEach(([x, y], i) => {
         ctx.fillStyle = 'rgba(0,0,0,.22)';

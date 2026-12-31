@@ -115,6 +115,19 @@
     return Math.sin(Math.PI * Math.min(1, car.air / LL.WEAPONS.puskurit.flight));
   };
 
+  // Taso vaihtuu luiskassa. Sillan kannelle pääsee sivusta vain riittävän korkealla hypyllä,
+  // muuten auto jatkaa sillan ali. Hypyllä kannelle tullut (dropIn) voi ajaa kaiteen yli alas.
+  const DECK_HEIGHT = 0.5;
+  LL.updateLevel = function (car, track) {
+    const z = track.zoneAt(car.x, car.y);
+    const fell = z === 0 && car.level === 1 && car.dropIn && !(car.air > 0);
+    if (z === 0) { car.level = 0; car.dropIn = false; } else if (z === 1) { car.level = 1; car.dropIn = false; }
+    else if (car.zone === 0 && car.leap > 0 && LL.airHeight(car) >= DECK_HEIGHT) { car.level = 1; car.dropIn = true; }
+    car.zone = z;
+    return fell; // putosi kannelta
+  };
+  LL.onLevel = (obstacle, level) => obstacle.level === 2 || (obstacle.level || 0) === (level || 0);
+
   function circles(car) {
     const cx = Math.cos(car.angle) * CAR_OFFSET, cy = Math.sin(car.angle) * CAR_OFFSET;
     return [[car.x + cx, car.y + cy], [car.x - cx, car.y - cy]];
@@ -147,7 +160,8 @@
     test((x, y) => (y > LL.WORLD_H - CAR_R ? hitSurface(car, x, y, 0, -1, y - LL.WORLD_H + CAR_R) : 0));
     const over = car.leap > 0 && LL.airHeight(car) > 0.35; // hypyllä pääsee vallin yli
     for (const o of obstacles) {
-      if (over && !o.tall) continue;
+      if ((over && !o.tall) || !LL.onLevel(o, car.level)) continue;
+      if (car.dropIn && o.rail && o.level === 1) continue;
       test((x, y) => {
         const dx = o.x2 - o.x1, dy = o.y2 - o.y1, len2 = dx * dx + dy * dy;
         const t = len2 ? clamp(((x - o.x1) * dx + (y - o.y1) * dy) / len2, 0, 1) : 0;

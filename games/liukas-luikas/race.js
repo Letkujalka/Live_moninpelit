@@ -18,7 +18,7 @@
         finished: false, finishTime: null, missedFor: 0, wrongFor: 0,
         dist: 0, // edetty matka lähtöviivalta, sijoitukset lasketaan tästä
         weapon: null, ammo: 0, hold: Infinity, weaponHeld: false, reload: 0, notice: null,
-        boost: 0, oil: 0, slime: 0, safe: 0, air: 0, leap: 0, // vaikutusten jäljellä oleva aika
+        boost: 0, oil: 0, slime: 0, safe: 0, air: 0, leap: 0, level: 0, zone: 0, dropIn: false, // vaikutusten jäljellä oleva aika
       }));
     cars.forEach((c) => { c.dist = -(34 + order.indexOf(c.index) * 34); });
     // events: edellisen tyhjennyksen jälkeiset tapahtumat äänille ja tehosteille
@@ -31,6 +31,7 @@
     const before = (car.px - g.x) * g.tx + (car.py - g.y) * g.ty;
     const after = (car.x - g.x) * g.tx + (car.y - g.y) * g.ty;
     const side = -(car.x - g.x) * g.ty + (car.y - g.y) * g.tx;
+    if (g.level !== car.level && !(car.leap > 0 && g.level === 0)) return; // sillan yli saa lentää
     if (!(before < 0 && after >= 0 && side >= -g.left && side <= g.right)) return;
 
     car.passed++;
@@ -57,7 +58,7 @@
   // Edetty matka sekä oikaisun ja väärän suunnan tunnistus pelaajan opastukseen.
   function trackPosition(race, car) {
     const { track } = race;
-    const p = track.nearest(car.x, car.y);
+    const p = track.nearest(car.x, car.y, car.level);
     const gates = track.gates, gap = track.length / gates.length;
     let along = (p.s - gates[(car.nextGate + gates.length - 1) % gates.length].s + track.length) % track.length;
     if (along > track.length / 2) along -= track.length;
@@ -91,7 +92,7 @@
 
     for (const car of race.cars) {
       const ctl = race.time < 0 || car.air > 0 ? IDLE : car.finished ? FINISHED : controls[car.index];
-      car.surface = race.track.surfaceAt(car.x, car.y);
+      car.surface = race.track.surfaceAt(car.x, car.y, car.level);
       LL.stepCar(car, ctl, LL.gripUnder(car), dt);
       if (car.air > 0 && car.air <= dt) {
         car.leap = 0;
@@ -99,6 +100,7 @@
       }
       for (const k of ['air', 'boost', 'oil', 'slime', 'safe', 'reload']) car[k] = Math.max(0, car[k] - dt);
       if (race.time >= 0 && LL.tryJump(car, race.track.jumps)) race.events.push({ type: 'sound', name: 'jump' });
+      if (LL.updateLevel(car, race.track)) race.events.push({ type: 'land', car });
       if (car.notice && (car.notice.time -= dt) <= 0) car.notice = null;
       // Peruutuksen sijaan maaliin tullut auto pysähtyy.
       if (car.finished && car.forward <= 0) { car.vx = 0; car.vy = 0; }
@@ -117,6 +119,7 @@
     const active = race.cars.filter((c) => !c.finished && c.air <= 0);
     for (let i = 0; i < active.length; i++) {
       for (let j = i + 1; j < active.length; j++) {
+        if (active[i].level !== active[j].level) continue;
         const force = LL.collideCars(active[i], active[j]);
         if (force > 25) race.events.push({ type: 'bump', force, cars: [active[i], active[j]] });
         if (force > 10) LL.bumperHits(race, active[i], active[j]);
@@ -130,7 +133,7 @@
       }
       if (race.time >= 0 && !car.finished) {
         passGates(race, car);
-        trackPosition(race, car);
+        if (!(car.leap > 0)) trackPosition(race, car); // lento sillan yli ei vaihda paikkaa radalla
       }
     }
 

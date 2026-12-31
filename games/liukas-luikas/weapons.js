@@ -6,9 +6,10 @@
   const sound = (race, name) => race.events.push({ type: 'sound', name });
   const randomSign = (race) => (race.random() < 0.5 ? -1 : 1);
 
-  function hitsObstacle(race, x, y, r) {
+  function hitsObstacle(race, x, y, r, level) {
     if (x < r || x > LL.WORLD_W - r || y < LL.HUD_H + r || y > LL.WORLD_H - r) return true;
     return race.track.obstacles.some((o) => {
+      if (!LL.onLevel(o, level)) return false;
       const dx = o.x2 - o.x1, dy = o.y2 - o.y1, len2 = dx * dx + dy * dy;
       const t = len2 ? Math.max(0, Math.min(1, ((x - o.x1) * dx + (y - o.y1) * dy) / len2)) : 0;
       return Math.hypot(x - o.x1 - dx * t, y - o.y1 - dy * t) < o.r + r;
@@ -29,15 +30,16 @@
     const a = owner.angle + offset;
     const dx = Math.cos(a), dy = Math.sin(a), speed = w.speed + Math.max(0, owner.forward);
     race.entities.push({
-      x: owner.x + dx * 17, y: owner.y + dy * 17, angle: a, life: w.life, layer: 'air',
+      x: owner.x + dx * 17, y: owner.y + dy * 17, angle: a, life: w.life, layer: 'air', level: owner.level,
       step(r, dt) {
         this.x += dx * speed * dt;
         this.y += dy * speed * dt;
         this.life -= dt;
-        const car = r.cars.find((c) => c !== owner && !c.finished && !(c.leap > 0) &&
+        this.level = r.track.levelAt(this.x, this.y, this.level);
+        const car = r.cars.find((c) => c !== owner && c.level === this.level && !c.finished && !(c.leap > 0) &&
           Math.hypot(c.x - this.x, c.y - this.y) < CAR_HIT_R + w.radius);
         if (car) onHit(car, dx, dy);
-        this.dead = !!car || this.life <= 0 || hitsObstacle(r, this.x, this.y, w.radius);
+        this.dead = !!car || this.life <= 0 || hitsObstacle(r, this.x, this.y, w.radius, this.level);
       },
       draw,
     });
@@ -52,14 +54,14 @@
     }
   }
 
-  function puddle(race, x, y, w, onTouch, draw) {
+  function puddle(race, x, y, level, w, onTouch, draw) {
     race.entities.push({
-      x, y, life: w.life, uses: w.uses || Infinity, age: 0, layer: 'ground',
+      x, y, level, life: w.life, uses: w.uses || Infinity, age: 0, layer: 'ground',
       step(r, dt) {
         this.life -= dt;
         this.age += dt;
         for (const c of r.cars) {
-          if (!c.finished && c.air <= 0 && Math.hypot(c.x - x, c.y - y) < w.radius + 5 && onTouch(c, this)) this.uses--;
+          if (!c.finished && c.air <= 0 && c.level === level && Math.hypot(c.x - x, c.y - y) < w.radius + 5 && onTouch(c, this)) this.uses--;
         }
         this.dead = this.life <= 0 || this.uses <= 0;
       },
@@ -194,7 +196,7 @@
           this.dead = true;
           sound(r, 'splat');
           // Heittäjä ei tartu omaan limaansa, koska se laskeutuu hänen eteensä.
-          puddle(r, x1, y1, w, (c) => { if (c !== car) c.slime = w.sticky; }, (ctx, p) => {
+          puddle(r, x1, y1, r.track.levelAt(x1, y1, 1), w, (c) => { if (c !== car) c.slime = w.sticky; }, (ctx, p) => {
             const size = w.radius * Math.min(1, 0.4 + p.age * 5);
             blob(ctx, x1, y1, size, '#3f9b1e', x1);
             blob(ctx, x1 - 2, y1 - 2, size * 0.84, '#74d62f', x1);
@@ -216,7 +218,7 @@
     oljy(race, car, w) {
       sound(race, 'splat');
       const x = car.x - Math.cos(car.angle) * (w.radius + 16), y = car.y - Math.sin(car.angle) * (w.radius + 16);
-      puddle(race, x, y, w, (c, p) => {
+      puddle(race, x, y, race.track.levelAt(x, y, car.level), w, (c, p) => {
         if (c.safe > 0 || (c === car && p.age < 1)) return false;
         c.safe = w.safe;
         c.oil = w.slippery;
@@ -274,7 +276,7 @@
 
   function boxAt(race, s, extra) {
     const p = race.track.at(s), side = (race.random() - 0.5) * 1.3 * race.track.half;
-    return Object.assign({ x: p.x - p.ty * side, y: p.y + p.tx * side, age: 0 }, extra);
+    return Object.assign({ level: p.bridge ? 1 : 0, x: p.x - p.ty * side, y: p.y + p.tx * side, age: 0 }, extra);
   }
 
   // Kärjessä on se, joka on edennyt pisimmälle; selvästi vasta leaderGapin verran.
@@ -314,7 +316,7 @@
       box.age += dt;
       if (box.catchUp && box.age > box.life) box.dead = true;
       // Aseen kantaja ajaa laatikon ohi, joten se jää muille.
-      const car = active.find((c) => !c.weapon && c.air <= 0 && Math.hypot(c.x - box.x, c.y - box.y) < 20);
+      const car = active.find((c) => !c.weapon && c.air <= 0 && c.level === (box.level || 0) && Math.hypot(c.x - box.x, c.y - box.y) < 20);
       if (!car || box.dead) continue;
       box.dead = true;
       if (box.spot) { box.spot.box = null; box.spot.wait = I.respawn; }

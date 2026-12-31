@@ -9,7 +9,7 @@ const NONE = { steer: 0, throttle: 0, brake: 0, handbrake: false, weapon: false 
 // Yksinkertainen kuski: ohjaa keskilinjan pisteeseen auton edessä.
 // side: ajolinjan etäisyys keskilinjasta.
 function bot(car, look = 75, limit = 240, on = track, side = 0) {
-  const p = on.at(on.nearest(car.x, car.y).s + look);
+  const p = on.at(on.nearest(car.x, car.y, car.level).s + look);
   let a = Math.atan2(p.y + p.tx * side - car.y, p.x - p.ty * side - car.x) - car.angle;
   a = Math.atan2(Math.sin(a), Math.cos(a));
   const fast = Math.abs(a) > 0.45 && car.forward > limit * 0.75;
@@ -129,6 +129,106 @@ for (const tr of tracks) for (const [i, j] of tr.jumps.entries()) test(`${tr.def
   assert.equal(tr.surfaceAt(j.x + j.tx * d, j.y + j.ty * d), tr.def.road);
 });
 
+// Silta
+const eight = tracks.find((t) => t.def.id === 'kahdeksikko');
+function onBridgeTrack(along, off, speed, road, more) { // road: 'under' tai 'over'
+  const [b] = eight.bridges;
+  const p = road === 'over' ? eight.at(b.s) : eight.nearest(b.x, b.y, 0);
+  // Alittavan radan suunta on kohtisuorassa kannen suuntaan.
+  const t = road === 'over' ? [p.tx, p.ty] : [-eight.at(b.s).ty, eight.at(b.s).tx];
+  const race = LL.createRace(eight, ['perus', 'perus'], null, { items: true, random: seeded(3) });
+  race.time = 1;
+  const set = (car, a, o, v) => Object.assign(car, { x: b.x + t[0] * a - t[1] * o, y: b.y + t[1] * a + t[0] * o,
+    angle: Math.atan2(t[1], t[0]), vx: t[0] * v, vy: t[1] * v });
+  set(race.cars[0], along, off, speed);
+  Object.assign(race.cars[1], { x: 60, y: 60 });
+  return { race, car: race.cars[0], b, t, set, ...more };
+}
+const alongOf = ({ car, b, t }) => (car.x - b.x) * t[0] + (car.y - b.y) * t[1];
+
+test('risteys tunnistetaan, ja vain siihen tulee silta', () => {
+  assert.equal(eight.bridges.length, 1);
+  assert.ok(eight.bridges[0].sin > 0.9);
+  for (const t of tracks) if (t !== eight) assert.equal(t.bridges.length, 0, t.def.name);
+  const flipped = LL.buildTrack({ ...eight.def, bridges: [[640, 380, 1]] });
+  assert.ok(Math.abs(flipped.bridges[0].s - eight.bridges[0].s) > 500);
+});
+
+test('sillan yli ajava on ylätasolla, ali ajava ei', () => {
+  for (const [road, level] of [['over', 1], ['under', 0]]) {
+    const s = onBridgeTrack(-150, road === 'under' ? -20 : 0, 300, road); // hyppyrin vierestä
+    let seen = null;
+    for (let i = 0; i < 200 && alongOf(s) < 150; i++) {
+      LL.stepRace(s.race, [{ ...NONE, throttle: 1 }, NONE]);
+      if (Math.abs(alongOf(s)) < 5) seen = s.car.level;
+    }
+    assert.equal(seen, level, road);
+    assert.ok(alongOf(s) >= 150, road); // kaiteet tai luiskat eivät ole tiellä
+    assert.equal(s.car.level, 0);
+  }
+});
+
+test('eri tasoilla olevat autot, ammukset ja läikät eivät osu toisiinsa', () => {
+  const s = onBridgeTrack(0, 0, 0, 'over'), [upper, lower] = s.race.cars;
+  Object.assign(upper, { level: 1, zone: 2, weapon: 'oljy', ammo: 1 });
+  Object.assign(lower, { x: upper.x, y: upper.y, level: 0, zone: 2 });
+  LL.stepRace(s.race, [{ ...NONE, weapon: true }, NONE]);
+  assert.ok(Math.hypot(upper.x - lower.x, upper.y - lower.y) < 0.1);
+  const [oil] = s.race.entities;
+  assert.equal(oil.level, 1);
+  Object.assign(lower, { x: oil.x, y: oil.y });
+  LL.stepRace(s.race, [NONE, NONE]);
+  assert.equal(lower.oil, 0);
+  // Kannella ammutaan: alla oleva ei saa osumaa.
+  Object.assign(upper, { weapon: 'konekivaari', ammo: 36 });
+  s.set(lower, 40, 0, 0);
+  for (let i = 0; i < 40; i++) LL.stepRace(s.race, [{ ...NONE, weapon: true }, NONE]);
+  assert.equal(lower.spin, 0);
+});
+
+test('täysi vauhti lentää hyppyristä sillan yli, hitaampi jää kannelle, ja vieressä pääsee ali', () => {
+  const j = eight.jumps[0], go = (speed, side) => {
+    const race = LL.createRace(eight, ['perus']), [car] = race.cars;
+    race.time = 1;
+    Object.assign(car, { x: j.x - j.tx * 30 - j.ty * side, y: j.y - j.ty * 30 + j.tx * side,
+      angle: Math.atan2(j.ty, j.tx), vx: j.tx * speed, vy: j.ty * speed });
+    let top = 0, landed = null;
+    for (let i = 0; i < 150; i++) {
+      const flying = car.air > 0;
+      LL.stepRace(race, [{ ...NONE, throttle: speed > 300 ? 1 : 0 }]);
+      top = Math.max(top, car.level);
+      if (flying && car.air <= 0) landed = car.level;
+      if (landed !== null) break;
+    }
+    return { top, landed, zone: eight.zoneAt(car.x, car.y), speed: Math.hypot(car.vx, car.vy) };
+  };
+  const full = go(330, 0);
+  assert.deepEqual([full.top, full.landed, full.zone], [1, 0, 0]);
+  assert.ok(full.speed > 300);
+  assert.deepEqual([go(260, 0).landed, go(260, 0).zone], [1, 2]);
+  assert.deepEqual([go(330, -45).top, go(330, -45).landed], [0, null]);
+});
+
+test('kahdeksikon kierrokset lasketaan alta, hypäten yli ja kannelta pudoten', () => {
+  const ride = (limit, side) => { // hyppyrin kohdalla sivussa side, muualla keskellä
+    let jumps = 0, decks = 0;
+    const race = LL.createRace(eight, ['perus']), [car] = race.cars;
+    const [b] = eight.bridges;
+    while (!race.over && race.time < 130) {
+      const flying = car.air > 0, near = Math.hypot(car.x - b.x, car.y - b.y) < 260;
+      const onUnder = near && car.nextGate >= 3 && car.nextGate <= 5;
+      LL.stepRace(race, [bot(car, 75, onUnder ? limit : 215, eight, onUnder ? side : 0)]);
+      if (!flying && car.air > 0) jumps++;
+      if (flying && car.air <= 0 && car.level) decks++;
+    }
+    return { done: car.finished, jumps, decks };
+  };
+  assert.deepEqual(ride(215, -22), { done: true, jumps: 0, decks: 0 });
+  assert.deepEqual(ride(215, 22), { done: true, jumps: 5, decks: 5 });
+  const fast = ride(400, 22);
+  assert.ok(fast.done && fast.jumps === 5, JSON.stringify(fast));
+});
+
 test('käsijarru lisää luisua', () => {
   const slip = (handbrake) => drive('asphalt', { steer: 1, handbrake }, 0.4, drive('asphalt', { throttle: 1 }, 4)).slip;
   assert.ok(slip(true) > slip(false));
@@ -145,6 +245,7 @@ for (const tr of tracks) {
   test(`${name}: lähtöruudut ja portit ovat radalla ja esteet sen ulkopuolella`, () => {
     for (const g of [...tr.grid, ...tr.gates]) assert.equal(tr.surfaceAt(g.x, g.y) === 'ice' ? tr.def.road : tr.surfaceAt(g.x, g.y), tr.def.road);
     for (const o of tr.obstacles) {
+      if (o.rail) continue; // sillan kaiteet kuuluvat radan reunaan
       for (let t = 0; t <= 1; t += 0.05) {
         const x = o.x1 + (o.x2 - o.x1) * t, y = o.y1 + (o.y2 - o.y1) * t, p = tr.nearest(x, y);
         assert.ok(Math.hypot(p.x - x, p.y - y) > tr.half + o.r, `este liian lähellä rataa: ${x},${y}`);
@@ -158,6 +259,7 @@ for (const tr of tracks) {
       assert.ok(p.x > m && p.x < LL.WORLD_W - m && p.y > LL.HUD_H + m && p.y < LL.WORLD_H - m, `reuna ${p.x},${p.y}`);
       for (const q of tr.pts) {
         const gap = Math.abs(p.s - q.s), along = Math.min(gap, tr.length - gap);
+        if (tr.bridges.some((b) => [p, q].every((r) => Math.hypot(r.x - b.x, r.y - b.y) < 130))) continue; // risteyksessä on silta
         if (along > 250) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) > tr.def.width + 14, `${p.x},${p.y}`);
       }
     }

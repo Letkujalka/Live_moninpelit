@@ -14,6 +14,8 @@
   // ground, road: LL.SURFACES-avaimet. sand on radan ulkopuolella, ice myös radan päällä.
   // pits: kuin sand, mutta myös ajoradan päällä. trial: ei mukana turnauksessa.
   // jumps: hyppyrit [x, y, leveys], suunta tulee radasta. Ilman leveyttä koko radan levyinen.
+  // Kun rata risteää itsensä kanssa, risteykseen tulee silta. bridges: [x, y, kerta], kumpi
+  // ohitus kierroksella (1 tai 2) menee yli; ilman merkintää jälkimmäinen.
   // Ajosuunta on pisteiden järjestys, ja maaliviiva on ensimmäisessä pisteessä.
   LL.TRACKS = [
     {
@@ -130,6 +132,28 @@
         [1060, 300], [820, 480], [640, 440], [1250, 660], [1245, 80], [30, 60], [40, 340], [580, 540],
       ],
     },
+    {
+      id: 'kahdeksikko',
+      name: 'Kahdeksikko', // kokeilurata: silta, jonka voi alittaa tai ylittää hyppäämällä
+      trial: true,
+      ground: 'grass', road: 'asphalt',
+      width: 90,
+      gates: 14,
+      line: [
+        [95, 400], [135, 580], [255, 655], [385, 625], [470, 550], [640, 380], [810, 210],
+        [895, 135], [1030, 100], [1165, 170], [1192, 290], [1158, 390], [1188, 500], [1155, 612],
+        [1030, 662], [895, 625], [810, 550], [640, 380], [470, 210], [385, 135], [250, 105],
+        [130, 190],
+      ],
+      bridges: [[640, 380, 2]],
+      jumps: [[592, 460, 44]],
+      sand: [[1240, 390, 40, 70], [640, 610, 90, 40], [640, 150, 90, 40], [40, 650, 50, 50]],
+      walls: [[210, 330, 210, 450], [980, 260, 980, 380]],
+      trees: [
+        [300, 260], [330, 380], [290, 500], [420, 380], [860, 380], [900, 290], [900, 480], [1010, 480],
+        [1060, 250], [560, 90], [740, 680], [530, 670], [700, 80], [1245, 70], [1250, 670], [30, 70],
+      ],
+    },
   ];
 
   function catmull(p0, p1, p2, p3, t) {
@@ -174,8 +198,39 @@
     return { pts, length };
   }
 
+  // Risteykset, joista jokaiseen tulee silta. Kansi ulottuu alittavan radan yli, ja sen
+  // molemmissa päissä on luiska. pts-merkintä bridge: 1 = luiska, 2 = kansi.
+  const RAMP = 55;
+  function findBridges(def, pts, length) {
+    const half = def.width / 2, found = [], n = pts.length;
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 10; j < n; j++) {
+        if (i + n - j < 10) continue;
+        const a = pts[i], b = pts[(i + 1) % n], c = pts[j], d = pts[(j + 1) % n];
+        if (Math.abs(a.x - c.x) > 9 || Math.abs(a.y - c.y) > 9) continue;
+        const side = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+        if (side(a, b, c) * side(a, b, d) > 0 || side(c, d, a) * side(c, d, b) >= 0) continue;
+        const mark = (def.bridges || []).find(([x, y]) => Math.hypot(x - a.x, y - a.y) < 60);
+        const over = mark && mark[2] === 1 ? a : c, under = over === a ? c : a;
+        const cos = Math.abs(over.tx * under.tx + over.ty * under.ty), sin = Math.sqrt(1 - cos * cos);
+        found.push({ x: over.x, y: over.y, s: over.s, sin, deck: (half + half * cos) / Math.max(0.3, sin) + 12 });
+      }
+    }
+    for (const b of found) {
+      for (const p of pts) {
+        const gap = Math.abs(p.s - b.s), along = Math.min(gap, length - gap);
+        if (along > b.deck + RAMP) continue;
+        p.bridge = along <= b.deck ? 2 : 1;
+        p.lift = Math.min(1, (b.deck + RAMP - along) / RAMP);
+        p.kerb = false;
+      }
+    }
+    return found;
+  }
+
   LL.buildTrack = function (def) {
     const { pts, length } = sampleLine(def.line, def.kerbs !== false);
+    const bridges = findBridges(def, pts, length);
     const surfaceKeys = [def.ground, 'sand', def.road, 'ice'];
     const inside = (list, x, y) => (list || []).some(([cx, cy, rx, ry]) =>
       ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1);
@@ -185,6 +240,7 @@
     const dist = new Float32Array(W * H).fill(1e6);
     const near = new Int16Array(W * H).fill(-1);
     pts.forEach((p, i) => {
+      if (p.bridge === 2) return; // kannen alla on maan pinta
       const x1 = Math.min(W - 1, Math.floor(p.x + FAR)), y1 = Math.min(H - 1, Math.floor(p.y + FAR));
       for (let y = Math.max(0, Math.ceil(p.y - FAR)); y <= y1; y++) {
         for (let x = Math.max(0, Math.ceil(p.x - FAR)); x <= x1; x++) {
@@ -204,10 +260,31 @@
       }
     }
 
+    // Siltojen alue: 0 = ei siltaa, 1 = luiska, 2 = kansi. top = lähin sillan näyte.
+    const zone = bridges.length ? new Uint8Array(W * H) : null;
+    const top = bridges.length ? new Int16Array(W * H) : null;
+    if (zone) {
+      const best = new Float32Array(W * H).fill(half + 7);
+      pts.forEach((p, i) => {
+        if (!p.bridge) return;
+        for (let y = Math.max(0, Math.ceil(p.y - FAR)); y <= Math.min(H - 1, p.y + FAR); y++) {
+          for (let x = Math.max(0, Math.ceil(p.x - FAR)); x <= Math.min(W - 1, p.x + FAR); x++) {
+            const d = Math.hypot(x - p.x, y - p.y), k = y * W + x;
+            if (d >= best[k] || Math.abs((x - p.x) * p.tx + (y - p.y) * p.ty) > STEP) continue;
+            best[k] = d; zone[k] = p.bridge; top[k] = i;
+          }
+        }
+      });
+    }
+    const pixel = (x, y) => Math.max(0, Math.min(H - 1, Math.round(y))) * W + Math.max(0, Math.min(W - 1, Math.round(x)));
+    const zoneAt = (x, y) => (zone ? zone[pixel(x, y)] : 0);
+
     const at = (s) => pts[Math.floor((((s % length) + length) % length) / length * pts.length) % pts.length];
-    const nearest = (x, y) => {
+    // level: 1 = vain sillan kohdat, 0 = vain muut, ilman tasoa kaikki
+    const nearest = (x, y, level) => {
       let best = pts[0], bd = Infinity;
       for (const p of pts) {
+        if (bridges.length && level !== undefined && !!p.bridge !== !!level) continue;
         const d = (p.x - x) ** 2 + (p.y - y) ** 2;
         if (d < bd) { bd = d; best = p; }
       }
@@ -220,32 +297,46 @@
       const reach = (side) => {
         let r = half + 15;
         for (; r < half + 85; r += 5) {
-          const q = nearest(p.x - p.ty * side * r, p.y + p.tx * side * r);
+          const q = nearest(p.x - p.ty * side * r, p.y + p.tx * side * r, p.bridge ? 1 : 0);
           const gap = Math.abs(q.s - p.s);
           if (Math.min(gap, length - gap) > 40) break;
         }
         return r;
       };
-      return { s: p.s, x: p.x, y: p.y, tx: p.tx, ty: p.ty, left: reach(-1), right: reach(1) };
+      return { s: p.s, x: p.x, y: p.y, tx: p.tx, ty: p.ty, level: p.bridge ? 1 : 0, left: reach(-1), right: reach(1) };
     });
     const grid = [0, 1, 2, 3].map((i) => {
       const p = at(-(34 + i * 34)), side = i % 2 ? 20 : -20;
       return { x: p.x - p.ty * side, y: p.y + p.tx * side, angle: Math.atan2(p.ty, p.tx) };
     });
     const jumps = (def.jumps || []).map(([x, y, width]) => {
-      const p = nearest(x, y);
+      const p = nearest(x, y, 0);
       return { x: width ? x : p.x, y: width ? y : p.y, tx: p.tx, ty: p.ty, half: (width || def.width) / 2 };
     });
     const obstacles = def.walls.map(([x1, y1, x2, y2]) => ({ x1, y1, x2, y2, r: 7 }))
       .concat(def.trees.map(([x, y]) => ({ x1: x, y1: y, x2: x, y2: y, r: 7, tall: true }))); // puun yli ei lennetä
+    // Kaiteet. level: 0 (tai puuttuu) = maassa, 1 = sillalla, 2 = molemmilla.
+    for (const b of bridges) {
+      const end = b.deck + RAMP, cuts = [-end, -end + RAMP / 2, -b.deck, -b.deck / 2, 0, b.deck / 2, b.deck, end - RAMP / 2, end];
+      const spot = (along, side) => {
+        const p = at(b.s + along);
+        return [p.x - p.ty * side, p.y + p.tx * side];
+      };
+      const line = (p, q, more) => obstacles.push({ x1: p[0], y1: p[1], x2: q[0], y2: q[1], r: 3, rail: true, ...more });
+      for (const side of [-half - 4, half + 4]) {
+        for (let i = 1; i < cuts.length; i++) {
+          line(spot(cuts[i - 1], side), spot(cuts[i], side), { level: Math.abs(cuts[i - 1] + cuts[i]) / 2 < b.deck ? 1 : 2 });
+        }
+      }
+      for (const along of [-b.deck, b.deck]) line(spot(along, -half - 4), spot(along, half + 4), { level: 0, tall: true });
+    }
 
     return {
-      def, surfaceKeys, laps: def.laps || LL.RACE.laps, pts, length, half, dist, near, surface, gates, grid, jumps, obstacles, KERB,
-      surfaceAt(x, y) {
-        const cx = Math.max(0, Math.min(W - 1, Math.round(x)));
-        const cy = Math.max(0, Math.min(H - 1, Math.round(y)));
-        return surfaceKeys[surface[cy * W + cx]];
-      },
+      def, surfaceKeys, laps: def.laps || LL.RACE.laps, pts, length, half, dist, near, surface, gates, grid, jumps, obstacles, KERB, bridges, zone, top, zoneAt,
+      surfaceAt: (x, y, level) => (level ? def.road : surfaceKeys[surface[pixel(x, y)]]),
+      // Taso, jolle kohdassa oleva kappale kuuluu, kun se tulee tasolta level.
+      levelAt(x, y, level) { const z = zoneAt(x, y); return z === 0 ? 0 : z === 1 ? 1 : level; },
+      liftAt: (x, y) => (zoneAt(x, y) ? pts[top[pixel(x, y)]].lift : 0),
       nearest, at,
     };
   };
