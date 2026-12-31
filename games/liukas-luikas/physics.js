@@ -52,7 +52,7 @@
     let vf = car.vx * cos + car.vy * sin;
     let vl = -car.vx * sin + car.vy * cos;
 
-    stepHeat(car, ctl, p, vf, vl, dt);
+    if (!surf.leap) stepHeat(car, ctl, p, vf, vl, dt); // vire säilyy hypyssä
     const lift = car.boost > 0 ? 1 : 1 + p.heatBoost * car.heat; // turbo ja vire eivät kertaudu
     const top = p.topSpeed * surf.speed * lift;
     if (ctl.throttle > 0 && vf < top) {
@@ -63,7 +63,7 @@
       if (vf > 0) vf = Math.max(0, vf - p.brake * ctl.brake * dt);
       else vf = Math.max(Math.min(vf, -p.reverseSpeed), vf - p.engine * ctl.brake * dt);
     }
-    if (!(ctl.throttle > 0) && !(ctl.brake > 0)) vf = approach(vf, 0, p.coast * dt);
+    if (!(ctl.throttle > 0) && !(ctl.brake > 0) && !surf.leap) vf = approach(vf, 0, p.coast * dt);
     if (ctl.handbrake) vf = approach(vf, 0, p.brake * 0.25 * dt);
 
     // Pito syö sivuttaisnopeutta rajallisella voimalla; ylimenevä osa on luisua.
@@ -90,6 +90,29 @@
     car.angle += (car.yaw + car.spin) * dt;
     car.forward = vf;
     car.slip = Math.abs(vl);
+  };
+
+  // Hyppyri: air on jäljellä oleva lentoaika kuten puskurien osumassa, leap hypyn koko kesto.
+  // Lentoaika kasvaa vauhdin mukana, joten hypyn pituus kasvaa vauhdin neliössä.
+  const JUMP_MIN = 120, JUMP_TIME = 0.0017, JUMP_MAX = 0.8;
+  LL.tryJump = function (car, jumps) {
+    if (car.air > 0) return false;
+    for (const j of jumps) {
+      const before = (car.px - j.x) * j.tx + (car.py - j.y) * j.ty;
+      const after = (car.x - j.x) * j.tx + (car.y - j.y) * j.ty;
+      const side = Math.abs(-(car.x - j.x) * j.ty + (car.y - j.y) * j.tx);
+      const speed = car.vx * j.tx + car.vy * j.ty;
+      if (!(before < 0 && after >= 0 && side <= j.half && speed > JUMP_MIN)) continue;
+      car.air = car.leap = Math.min(JUMP_MAX, speed * JUMP_TIME * LL.PHYSICS.jumpPower);
+      return true;
+    }
+    return false;
+  };
+  // Korkeus piirtoa ja esteiden ylitystä varten: 1 = puskurien lennätyksen lakikorkeus.
+  LL.airHeight = function (car) {
+    if (!(car.air > 0)) return 0;
+    if (car.leap > 0) return Math.sin(Math.PI * car.air / car.leap) * car.leap / 0.5;
+    return Math.sin(Math.PI * Math.min(1, car.air / LL.WEAPONS.puskurit.flight));
   };
 
   function circles(car) {
@@ -122,7 +145,9 @@
     test((x, y) => (x > LL.WORLD_W - CAR_R ? hitSurface(car, x, y, -1, 0, x - LL.WORLD_W + CAR_R) : 0));
     test((x, y) => (y < LL.HUD_H + CAR_R ? hitSurface(car, x, y, 0, 1, LL.HUD_H + CAR_R - y) : 0));
     test((x, y) => (y > LL.WORLD_H - CAR_R ? hitSurface(car, x, y, 0, -1, y - LL.WORLD_H + CAR_R) : 0));
+    const over = car.leap > 0 && LL.airHeight(car) > 0.35; // hypyllä pääsee vallin yli
     for (const o of obstacles) {
+      if (over && !o.tall) continue;
       test((x, y) => {
         const dx = o.x2 - o.x1, dy = o.y2 - o.y1, len2 = dx * dx + dy * dy;
         const t = len2 ? clamp(((x - o.x1) * dx + (y - o.y1) * dy) / len2, 0, 1) : 0;

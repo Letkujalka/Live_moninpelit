@@ -34,7 +34,7 @@
         this.x += dx * speed * dt;
         this.y += dy * speed * dt;
         this.life -= dt;
-        const car = r.cars.find((c) => c !== owner && !c.finished &&
+        const car = r.cars.find((c) => c !== owner && !c.finished && !(c.leap > 0) &&
           Math.hypot(c.x - this.x, c.y - this.y) < CAR_HIT_R + w.radius);
         if (car) onHit(car, dx, dy);
         this.dead = !!car || this.life <= 0 || hitsObstacle(r, this.x, this.y, w.radius);
@@ -255,7 +255,7 @@
 
   // Alusta ja auton tilapäiset vaikutukset yhdessä.
   LL.gripUnder = function (car) {
-    if (car.air > 0) return { grip: 0, speed: 9, slowdown: 0 };
+    if (car.air > 0) return { grip: 0, speed: 9, slowdown: 0, leap: car.leap > 0 };
     const s = Object.assign({ engine: 1 }, LL.SURFACES[car.surface]);
     const offroad = LL.CARS[car.type].offroad || 0;
     s.grip += (1 - s.grip) * offroad;

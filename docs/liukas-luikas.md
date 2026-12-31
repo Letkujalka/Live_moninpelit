@@ -48,6 +48,17 @@ Säätimet ovat T-paneelissa nimellä *Vire*. Arvo *Vire: voima* 0 poistaa mekan
 | Aavikkorata | asfaltti, aavikko | 5 | leveä ja nopea |
 | Talvirata | asfaltti, lumi, jäälaikkuja | 4 | pitkä serpentiini, jää on hyvin liukas |
 | Metsärata | soratie, nurmi | 4 | kapea ja mutkikas, pito heikompi |
+| Hyppyrirata | soratie, aavikko | 5 | kokeilurata: kolme hyppyriä, joista kahden takana hiekkakuoppa; ei turnauksessa |
+
+Aulassa ylös ja alas valitsevat turnauksen tai yhden radan.
+
+## Hyppyrit
+
+- Hypyn pituus kasvaa vauhdin neliössä: huippunopeudesta noin 190 pikseliä, 200:n vauhdista 70.
+- Ilmassa auto suurenee, eikä sitä voi ohjata eikä jarruttaa. Vire ja luisu säilyvät.
+- Ilmassa oleva lentää autojen, ammusten, läikkien, laatikoiden ja rengasvallien yli, mutta ei puun.
+- Väärään suuntaan hyppyri ei tee mitään.
+- Säädin *Hyppyrit: voima* on T-paneelissa.
 
 ## Autot
 
@@ -91,7 +102,7 @@ etumatkaa on yli 60 pikseliä eli reilut kaksi autonmittaa.
 
 - **Auto:** uusi rivi `LL.CARS`-listaan (`config.js`) ja kori `BODIES`-listaan (`render.js`). `tune` on kertoimia perusarvoille. Auto tulee valikkoon itsestään, ja aulan pylväät lasketaan arvoista.
 - **Ase:** arvot ja kuvake `LL.WEAPONS`-listaan (`config.js`), käyttäytyminen `fire`-listaan ja ulkonäkö `mounts`-listaan (`weapons.js`). Ammukset, lammikot ja muut kappaleet ovat `race.entities`-listassa.
-- **Rata:** uusi kohta `LL.TRACKS`-listaan (`track.js`): alustat, leveys, keskilinjan pisteet, hiekat, jäät, vallit ja puut. `npm test` tarkistaa jokaisen radan: se mahtuu ruudulle, ei mene itsensä päälle, esteet eivät ole tiellä ja kuski pääsee maaliin. Turnauksen pituus on `LL.RACE.racesPerSeries`.
+- **Rata:** uusi kohta `LL.TRACKS`-listaan (`track.js`): alustat, leveys, keskilinjan pisteet, hiekat, jäät, hyppyrit (`jumps`), kuopat (`pits`), vallit ja puut. `npm test` tarkistaa jokaisen radan: se mahtuu ruudulle, ei mene itsensä päälle, esteet eivät ole tiellä ja kuski pääsee maaliin. Turnauksen pituus on `LL.RACE.racesPerSeries`.
 - **Alusta:** arvot `LL.SURFACES`-listaan (`config.js`) ja väri `GROUND`-listaan (`render.js`).
 
 ## Tiedostot

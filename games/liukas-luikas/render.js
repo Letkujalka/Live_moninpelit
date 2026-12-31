@@ -75,6 +75,7 @@
       ctx.stroke();
       ctx.restore();
     }
+    for (const j of track.jumps) paintJump(ctx, j);
     track.def.walls.forEach(([x1, y1, x2, y2]) => { // rengasvallit
       const n = Math.round(Math.hypot(x2 - x1, y2 - y1) / 12);
       for (let i = 0; i <= n; i++) {
@@ -93,6 +94,26 @@
       }
     });
     return canvas;
+  }
+
+  // Hyppyri: vaalenee kohti huulta, nuolet näyttävät suunnan ja huulen takana on varjo.
+  const RAMP = 34;
+  function paintJump(ctx, j) {
+    const reach = Math.ceil(Math.hypot(RAMP + 10, j.half));
+    for (let y = Math.round(j.y) - reach; y <= j.y + reach; y++) {
+      for (let x = Math.round(j.x) - reach; x <= j.x + reach; x++) {
+        const u = (x - j.x) * j.tx + (y - j.y) * j.ty, v = -(x - j.x) * j.ty + (y - j.y) * j.tx;
+        if (Math.abs(v) > j.half || u < -RAMP || u > 9) continue;
+        if (u > 0) ctx.fillStyle = 'rgba(0,0,0,.45)';
+        else if (u > -4) ctx.fillStyle = '#f4f2ea';
+        else if (Math.abs(v) > j.half - 3) ctx.fillStyle = '#5a4632';
+        else {
+          const light = (u + RAMP) / RAMP, arrow = (((u + Math.abs(((v + 600) % 24) - 12)) % 16) + 16) % 16 < 5;
+          ctx.fillStyle = arrow ? `rgb(${190 + light * 60},${130 + light * 60},30)` : `rgb(${92 + light * 70},${74 + light * 60},${56 + light * 44})`;
+        }
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
   }
 
   function paintTree(seed, look) {
@@ -273,6 +294,14 @@
       shake = Math.max(0, shake - dt * 14);
     }
 
+    function land(car) { // pölähdys alastulossa
+      const color = LL.SURFACES[car.surface].dust;
+      for (let i = 0; i < 14; i++) {
+        const a = i / 14 * Math.PI * 2, v = 50 + Math.random() * 40;
+        particles.push({ x: car.x, y: car.y, vx: Math.cos(a) * v + car.vx * 0.3, vy: Math.sin(a) * v + car.vy * 0.3, life: 0.5, age: 0, size: 5, color });
+      }
+    }
+
     function pose(car, alpha) { // sijainti kahden simulaatioaskeleen välissä
       return [car.px + (car.x - car.px) * alpha, car.py + (car.y - car.py) * alpha,
         car.pangle + (car.angle - car.pangle) * alpha];
@@ -282,7 +311,7 @@
       const [x, y, angle] = pose(car, alpha);
       ctx.save();
       ctx.globalAlpha = car.finished ? 0.5 : 1;
-      const jump = car.air > 0 ? Math.sin(Math.PI * Math.min(1, car.air / LL.WEAPONS.puskurit.flight)) : 0;
+      const jump = LL.airHeight(car);
       const shadow = 3 + jump * 16;
       ctx.translate(x + shadow, y + shadow); ctx.rotate(angle);
       ctx.fillStyle = 'rgba(0,0,0,.3)';
@@ -331,7 +360,7 @@
         for (const e of race.entities) if (e.draw && e.layer !== 'air') e.draw(ctx);
         for (const box of race.boxes) LL.drawBox(ctx, box);
         for (const car of race.cars) LL.drawAim(ctx, car, ...pose(car, alpha), LL.PLAYER_COLORS[car.colorIndex].main);
-        for (const car of [...race.cars].sort((a, b) => b.finished - a.finished)) drawCar(car, alpha, race.time);
+        for (const car of [...race.cars].sort((a, b) => b.finished - a.finished || LL.airHeight(a) - LL.airHeight(b))) drawCar(car, alpha, race.time);
         for (const e of race.entities) if (e.draw && e.layer === 'air') e.draw(ctx);
       }
       for (const p of particles) {
@@ -348,7 +377,7 @@
     }
 
     return {
-      ctx, sprite, icons, resize, text, effects, drawWorld,
+      ctx, sprite, icons, resize, text, effects, land, drawWorld,
       frame(draw) { resize(); ctx.save(); draw(); ctx.restore(); },
       shake(v) { shake = Math.min(7, shake + v); },
       setTrack, clear,

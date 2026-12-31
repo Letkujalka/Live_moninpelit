@@ -85,6 +85,50 @@ test('vire säilyy nurmella mutta katoaa pyörähdyksessä ja esteeseen törmät
   assert.equal(race.cars[0].heat, 0);
 });
 
+// Hyppää tyhjällä alueella hyppyristä oikealle. Palauttaa hypyn pituuden ja auton.
+function leap(speed, options = {}) {
+  const jump = { x: 500, y: 400, tx: 1, ty: 0, half: 50 };
+  const race = LL.createRace({ ...track, jumps: [jump], obstacles: options.obstacles || [] }, ['perus']);
+  const [car] = race.cars;
+  race.time = 1;
+  Object.assign(car, { x: 490, y: options.y || 400, angle: 0, vx: speed, vy: 0, heat: options.heat || 0 });
+  let from = null;
+  for (let i = 0; i < 240; i++) {
+    LL.stepRace(race, [{ ...NONE, throttle: 1, steer: options.steer || 0 }]);
+    if (car.air > 0 && from === null) from = car.x;
+    if (from !== null && car.air <= 0) return { length: car.x - from, car, race };
+    if (options.stop && options.stop(car)) break;
+  }
+  return { length: 0, car, race };
+}
+
+test('hyppy pitenee vauhdin mukana, hiljaa ajava ja ohi ajava eivät hyppää', () => {
+  assert.ok(leap(330).length > leap(220).length * 1.8);
+  assert.ok(leap(330).length > 150 && leap(330).length < 220);
+  assert.equal(leap(60, { stop: (c) => c.x > 503 }).length, 0);
+  assert.equal(leap(330, { y: 460 }).length, 0);
+});
+
+test('ilmassa ei ohjata, ja vire ja vauhti säilyvät', () => {
+  const { car } = leap(330, { heat: 0.8, steer: 1 });
+  assert.ok(Math.abs(car.angle) < 0.35);
+  assert.ok(Math.hypot(car.vx, car.vy) > 325);
+  assert.ok(car.heat > 0.75);
+  assert.equal(car.leap, 0);
+});
+
+test('hypyllä pääsee rengasvallin yli mutta ei puun', () => {
+  const at = { x1: 590, y1: 350, x2: 590, y2: 450, r: 7 };
+  assert.ok(leap(330, { obstacles: [at] }).car.vx > 300);
+  assert.ok(leap(330, { obstacles: [{ ...at, tall: true }] }).car.vx < 100);
+});
+
+for (const tr of tracks) for (const [i, j] of tr.jumps.entries()) test(`${tr.def.name}: hyppyri ${i + 1} on radalla, ja siitä laskeutuu radalle`, () => {
+  assert.equal(tr.surfaceAt(j.x - j.tx * 20, j.y - j.ty * 20), tr.def.road);
+  const v = LL.PHYSICS.topSpeed * LL.SURFACES[tr.def.road].speed, d = v * v * 0.0017;
+  assert.equal(tr.surfaceAt(j.x + j.tx * d, j.y + j.ty * d), tr.def.road);
+});
+
 test('käsijarru lisää luisua', () => {
   const slip = (handbrake) => drive('asphalt', { steer: 1, handbrake }, 0.4, drive('asphalt', { throttle: 1 }, 4)).slip;
   assert.ok(slip(true) > slip(false));
@@ -129,7 +173,10 @@ for (const tr of tracks) {
 }
 
 test('turnauksessa ajetaan jokainen rata kerran', () => {
-  assert.deepEqual(LL.seriesTracks(), LL.TRACKS);
+  assert.deepEqual(LL.seriesTracks(), LL.TRACKS.filter((t) => !t.trial));
+  LL.chosenTrack = LL.TRACKS[2];
+  assert.deepEqual(LL.seriesTracks(), [LL.TRACKS[2]]);
+  LL.chosenTrack = null;
 });
 
 test('autot eivät liiku ennen lähtöä', () => {

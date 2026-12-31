@@ -97,7 +97,9 @@
         text('Seuraava rata. Vaihda autoa vasemmalla ja oikealla.', CX, 170, 20, '#fff', 'center');
       } else {
       big('LIUKAS&LUIKAS', 105, 84, ACCENT);
-      text(`${LL.RACE.racesPerSeries} radan turnaus: ${LL.seriesTracks().map((t) => t.name).join(', ')}`, CX, 165, 18, DIM, 'center');
+      const list = LL.seriesTracks();
+      text(LL.chosenTrack ? `Rata: ${LL.chosenTrack.name}` : `${list.length} radan turnaus: ${list.map((t) => t.name).join(', ')}`, CX, 165, 18,
+        LL.chosenTrack ? ACCENT : DIM, 'center');
       text(`Aseet ${items ? 'PÄÄLLÄ' : 'POIS'} (vaihda: Options, ${both('start')})`, CX, 193, 17, items ? ACCENT : DIM, 'center');
       }
       for (let i = 0; i < 4; i++) {
@@ -124,7 +126,7 @@
       }
       if (startIn !== null) big(`Lähtö ${Math.ceil(startIn)}`, 510, 44, '#5dfc6a');
       else text(next ? `Valmis: X, ${both('a')}   Peru: ympyrä, ${both('b')}`
-        : `Peli alkaa, kun kaikki ovat valmiita. Auto: vasen/oikea. Poistu: ympyrä, ${both('b')}`, CX, 510, 17, DIM, 'center');
+        : `Peli alkaa, kun kaikki ovat valmiita. Auto: vasen/oikea. Rata: ylös/alas. Poistu: ympyrä, ${both('b')}`, CX, 510, 17, DIM, 'center');
       [['Ohjain', 'R2 / X', 'L2 / neliö', 'ympyrä / R1', 'L1 / kolmio'],
         ...keyboards.map((k, i) => [i ? 'Näpp. 2' : 'Näpp. 1', k.names.up, k.names.down, k.names.c, k.names.d])].forEach(([name, gas, brake, hand, weapon], i) => {
         const y = 565 + i * 27;
@@ -147,14 +149,14 @@
     }
 
     function results(rows, players, raceNo, canContinue, boardStatus) {
-      const last = raceNo >= LL.RACE.racesPerSeries;
+      const count = LL.seriesTracks().length, last = raceNo >= count;
       dim(0.78);
       const table = [...players].sort((a, b) => b.points - a.points);
       if (last) {
         const winners = table.filter((p) => p.points === table[0].points);
-        big(winners.length > 1 ? 'TASAPELI!' : `${nameOf(winners[0]).toUpperCase()} VOITTI TURNAUKSEN!`, 90, 52,
+        big(winners.length > 1 ? 'TASAPELI!' : `${nameOf(winners[0]).toUpperCase()} VOITTI${count > 1 ? ' TURNAUKSEN' : ''}!`, 90, 52,
           winners.length > 1 ? ACCENT : color(winners[0]).main);
-      } else big(`${LL.seriesTracks()[raceNo - 1].name.toUpperCase()} ${raceNo}/${LL.RACE.racesPerSeries}`, 90, 56, ACCENT);
+      } else big(`${LL.seriesTracks()[raceNo - 1].name.toUpperCase()} ${raceNo}/${count}`, 90, 56, ACCENT);
       panel(70, 160, 690, 350, '#444455');
       text('Kisan tulos', 95, 190, 20, DIM);
       text('aika', 470, 190, 15, DIM, 'right'); text('paras kierros', 630, 190, 15, DIM, 'right'); text('pisteet', 735, 190, 15, DIM, 'right');
@@ -176,7 +178,7 @@
         text(String(p.points), 1185, y, 28, '#fff', 'right');
       });
       if (boardStatus) text(boardStatus, CX, 540, 17, DIM, 'center');
-      if (canContinue) text(`${last ? 'Uusi turnaus' : `Seuraavaksi ${LL.seriesTracks()[raceNo].name}`}: X, ${both('a')}`, CX, 575, 24, '#fff', 'center');
+      if (canContinue) text(`${last ? 'Takaisin aulaan' : `Seuraavaksi ${LL.seriesTracks()[raceNo].name}`}: X, ${both('a')}`, CX, 575, 24, '#fff', 'center');
     }
 
     return { race, hud, lobby, paused, results };

@@ -27,6 +27,7 @@
     ['heatAngle', 6, 3, 45, 1, 'Vire: luisun jyrkkyys', 'Pienin luisukulma asteina'],
     ['handbrakeGrip', 0.35, 0.05, 1, 0.05, 'Käsijarrun pito', 'Pidosta jäljellä käsijarrulla'],
     ['handbrakeTurn', 1.3, 1, 2.5, 0.05, 'Käsijarrun kääntö', 'Kääntyvyyden kerroin käsijarrulla'],
+    ['jumpPower', 1, 0.3, 2, 0.05, 'Hyppyrit: voima', 'Hypyn pituus; myös vauhti pidentää hyppyä'],
     ['bounce', 0.35, 0, 1, 0.05, 'Kimmoisuus', 'Törmäysten kimmoisuus'],
     ['bumpSpin', 0.2, 0, 2, 0.05, 'Törmäyspyöritys', 'Kuinka paljon tönäisy kääntää autoa'],
   ].map(([key, value, min, max, step, label, help]) => ({ key, value, min, max, step, label, help }));
@@ -102,7 +103,7 @@
 
   LL.RACE = {
     laps: 5, // radalla voi olla oma kierrosmäärä (LL.TRACKS: laps)
-    racesPerSeries: 4, // radat ajetaan LL.TRACKS-järjestyksessä
+    racesPerSeries: 4, // radat ajetaan LL.TRACKS-järjestyksessä, trial-radat vain erikseen valittuina
     points: [10, 7, 4, 2],
     finishTimeout: 20, // s ensimmäisen maaliintulosta
   };

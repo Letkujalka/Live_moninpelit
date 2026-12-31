@@ -76,6 +76,7 @@
       splat() { burst(500, 0.3, 0.7); sweep('sine', 260, 60, 0.25, 0.4); },
       spin() { sweep('triangle', 900, 250, 0.6, 0.25); },
       turbo() { burst(900, 1.1, 0.5); sweep('sawtooth', 120, 500, 0.9, 0.12); },
+      jump() { burst(700, 0.35, 0.3); sweep('triangle', 180, 420, 0.4, 0.25); },
       boing() { sweep('triangle', 160, 620, 0.35, 0.5); },
       pickup() { sweep('square', 500, 1200, 0.15, 0.12); },
       empty() { sweep('square', 300, 120, 0.3, 0.12); },

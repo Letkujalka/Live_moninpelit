@@ -22,6 +22,7 @@
   let players = []; // { device, colorIndex, carType, ready, points }
   let race = null, raceNo = 0, rows = [];
   let cleanTuning = true, boardStatus = ''; // tulostaulu
+  let trackDir = 0; // ratavalinnan suunta edellisessä ruudussa
   let startIn = null, resultAge = 0, accumulator = 0, last = performance.now();
 
   // Valikoissa kelpaa mikä tahansa laite, myös sellainen, jolla ei pelata.
@@ -83,7 +84,20 @@
     countdown(dt, 1);
   }
 
+  // Ylös ja alas selaavat: turnaus, sitten jokainen rata yksittäin.
+  function chooseTrack() {
+    const y = players.reduce((v, p) => v || (!p.ready && Math.abs(p.device.state.y) > 0.5 ? Math.sign(p.device.state.y) : 0), 0);
+    if (y && !trackDir) {
+      const list = [null, ...LL.TRACKS];
+      LL.chosenTrack = list[(list.indexOf(LL.chosenTrack) + y + list.length) % list.length];
+      renderer.setTrack(getTrack(0));
+      audio.tone(620, 0.05, 0.1);
+    }
+    trackDir = y;
+  }
+
   function updateLobby(dt) {
+    chooseTrack();
     if (anyPressed('start')) items = !items;
     for (const p of [...players]) {
       const { device } = p;
@@ -110,7 +124,7 @@
       else if (e.type === 'lap') audio.tone(880, 0.12, 0.15);
       else if (e.type === 'finish') { audio.tone(784, 0.5, 0.2); audio.tone(1175, 0.7, 0.15); }
       else if (e.type === 'sound') audio.effect(e.name);
-      else if (e.type === 'land') { audio.bump(110); renderer.shake(2); }
+      else if (e.type === 'land') { audio.bump(110); renderer.shake(2); renderer.land(e.car); }
       else if (e.type === 'hit') {
         audio.bump(e.force);
         renderer.shake(e.force / 80);
@@ -167,7 +181,7 @@
     resultAge += dt;
     // Viive, ettei kaasunapin (X) näpyttely ohita tuloksia.
     if (resultAge < 2 || !anyPressed('a')) return;
-    if (raceNo >= LL.RACE.racesPerSeries) toLobby();
+    if (raceNo >= LL.seriesTracks().length) toLobby();
     else toGarage();
   }
 

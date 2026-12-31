@@ -18,7 +18,7 @@
         finished: false, finishTime: null, missedFor: 0, wrongFor: 0,
         dist: 0, // edetty matka lähtöviivalta, sijoitukset lasketaan tästä
         weapon: null, ammo: 0, hold: Infinity, weaponHeld: false, reload: 0, notice: null,
-        boost: 0, oil: 0, slime: 0, safe: 0, air: 0, // vaikutusten jäljellä oleva aika
+        boost: 0, oil: 0, slime: 0, safe: 0, air: 0, leap: 0, // vaikutusten jäljellä oleva aika
       }));
     cars.forEach((c) => { c.dist = -(34 + order.indexOf(c.index) * 34); });
     // events: edellisen tyhjennyksen jälkeiset tapahtumat äänille ja tehosteille
@@ -93,8 +93,12 @@
       const ctl = race.time < 0 || car.air > 0 ? IDLE : car.finished ? FINISHED : controls[car.index];
       car.surface = race.track.surfaceAt(car.x, car.y);
       LL.stepCar(car, ctl, LL.gripUnder(car), dt);
-      if (car.air > 0 && car.air <= dt) race.events.push({ type: 'land', car });
+      if (car.air > 0 && car.air <= dt) {
+        car.leap = 0;
+        race.events.push({ type: 'land', car });
+      }
       for (const k of ['air', 'boost', 'oil', 'slime', 'safe', 'reload']) car[k] = Math.max(0, car[k] - dt);
+      if (race.time >= 0 && LL.tryJump(car, race.track.jumps)) race.events.push({ type: 'sound', name: 'jump' });
       if (car.notice && (car.notice.time -= dt) <= 0) car.notice = null;
       // Peruutuksen sijaan maaliin tullut auto pysähtyy.
       if (car.finished && car.forward <= 0) { car.vx = 0; car.vy = 0; }
@@ -139,7 +143,13 @@
   };
 
   // Turnauksen radat järjestyksessä; lista alkaa alusta, jos kisoja on enemmän kuin ratoja.
-  LL.seriesTracks = () => Array.from({ length: LL.RACE.racesPerSeries }, (_, i) => LL.TRACKS[i % LL.TRACKS.length]);
+  // LL.chosenTrack: aulassa valittu yksittäinen rata, null = turnaus.
+  LL.chosenTrack = null;
+  LL.seriesTracks = () => {
+    if (LL.chosenTrack) return [LL.chosenTrack];
+    const list = LL.TRACKS.filter((t) => !t.trial);
+    return Array.from({ length: LL.RACE.racesPerSeries }, (_, i) => list[i % list.length]);
+  };
 
   // Lisää kisan pisteet pelaajille ja palauttaa tulosrivit sijoitusjärjestyksessä.
   LL.awardPoints = function (race, players) {

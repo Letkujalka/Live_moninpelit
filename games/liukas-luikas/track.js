@@ -12,6 +12,8 @@
 
   // id: pysyvä tunnus tulostaululle, sama kuin taulukon Radat-välilehdellä.
   // ground, road: LL.SURFACES-avaimet. sand on radan ulkopuolella, ice myös radan päällä.
+  // pits: kuin sand, mutta myös ajoradan päällä. trial: ei mukana turnauksessa.
+  // jumps: hyppyrit [x, y, leveys], suunta tulee radasta. Ilman leveyttä koko radan levyinen.
   // Ajosuunta on pisteiden järjestys, ja maaliviiva on ensimmäisessä pisteessä.
   LL.TRACKS = [
     {
@@ -106,6 +108,28 @@
         [1115, 450], [1090, 540], [30, 90], [60, 660], [1250, 660], [345, 75], [840, 70],
       ],
     },
+    {
+      id: 'hyppy',
+      name: 'Hyppyrirata', // kokeilurata: hyppyrit ja niiden takana hiekkakuopat
+      trial: true,
+      ground: 'desert', road: 'gravel',
+      width: 100,
+      gates: 14,
+      line: [
+        [620, 645], [850, 645], [1060, 638], [1185, 560], [1208, 400], [1185, 220], [1070, 118],
+        [880, 108], [640, 108], [400, 108], [200, 125], [95, 220], [140, 325], [300, 340],
+        [470, 340], [560, 410], [470, 485], [300, 485], [140, 520], [115, 610], [230, 650],
+        [420, 645],
+      ],
+      jumps: [[760, 645], [1185, 480, 50], [800, 118, 70]],
+      pits: [[822, 645, 32, 60], [712, 122, 56, 36]],
+      sand: [[1000, 330, 90, 60], [700, 520, 60, 40], [35, 420, 40, 60]],
+      walls: [[240, 412, 400, 412], [680, 250, 840, 250], [900, 520, 1040, 520]],
+      trees: [
+        [300, 230], [440, 220], [560, 260], [660, 340], [760, 410], [860, 340], [980, 230], [1080, 440],
+        [1060, 300], [820, 480], [640, 440], [1250, 660], [1245, 80], [30, 60], [40, 340], [580, 540],
+      ],
+    },
   ];
 
   function catmull(p0, p1, p2, p3, t) {
@@ -174,7 +198,8 @@
       for (let x = 0; x < W; x++) {
         const k = y * W + x;
         const edge = half + (near[k] >= 0 && pts[near[k]].kerb ? KERB : 0);
-        if (dist[k] <= edge) surface[k] = inside(def.ice, x, y) && dist[k] < half - 3 ? 3 : 2;
+        if (inside(def.pits, x, y)) surface[k] = 1;
+        else if (dist[k] <= edge) surface[k] = inside(def.ice, x, y) && dist[k] < half - 3 ? 3 : 2;
         else if (inside(def.sand, x, y)) surface[k] = 1;
       }
     }
@@ -207,11 +232,15 @@
       const p = at(-(34 + i * 34)), side = i % 2 ? 20 : -20;
       return { x: p.x - p.ty * side, y: p.y + p.tx * side, angle: Math.atan2(p.ty, p.tx) };
     });
+    const jumps = (def.jumps || []).map(([x, y, width]) => {
+      const p = nearest(x, y);
+      return { x: width ? x : p.x, y: width ? y : p.y, tx: p.tx, ty: p.ty, half: (width || def.width) / 2 };
+    });
     const obstacles = def.walls.map(([x1, y1, x2, y2]) => ({ x1, y1, x2, y2, r: 7 }))
-      .concat(def.trees.map(([x, y]) => ({ x1: x, y1: y, x2: x, y2: y, r: 7 })));
+      .concat(def.trees.map(([x, y]) => ({ x1: x, y1: y, x2: x, y2: y, r: 7, tall: true }))); // puun yli ei lennetä
 
     return {
-      def, surfaceKeys, laps: def.laps || LL.RACE.laps, pts, length, half, dist, near, surface, gates, grid, obstacles, KERB,
+      def, surfaceKeys, laps: def.laps || LL.RACE.laps, pts, length, half, dist, near, surface, gates, grid, jumps, obstacles, KERB,
       surfaceAt(x, y) {
         const cx = Math.max(0, Math.min(W - 1, Math.round(x)));
         const cy = Math.max(0, Math.min(H - 1, Math.round(y)));
