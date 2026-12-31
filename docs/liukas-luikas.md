@@ -28,12 +28,13 @@ oletuksiksi tiedostoon `games/liukas-luikas/config.js`.
 
 ## Vire (kokeiluversio)
 
-Pitkä luisu ajoradalla kaasu pohjassa kerää virettä, joka nostaa huippunopeutta ja kiihtyvyyttä enintään 20 %.
+Pitkä luisu kaasu pohjassa kerää virettä, joka nostaa huippunopeutta ja kiihtyvyyttä enintään 25 %.
 
-- Virettä kertyy, kun sama luisu on kestänyt 0,35 s ja kulma on yli 12 astetta. Täyteen menee sekunti.
+- Virettä kertyy, kun sama luisu on kestänyt 0,3 s ja kulma on yli 6 astetta. Täyteen menee 0,8 s.
   Suunnan vaihto aloittaa ajan alusta, joten rattia nykimällä ei saa virettä.
-- Suoraan ajaessa vire hiipuu kahdessa sekunnissa (Kilpurilla nopeammin).
-- Nurmella se katoaa 0,3 sekunnissa (Rallikissalla hitaammin), esteeseen osuessa ja pyörähtäessä heti.
+- Suoraan ajaessa vire hiipuu 2,5 sekunnissa (Kilpurilla nopeammin).
+- Esteeseen osuessa ja pyörähtäessä se katoaa heti.
+- Vire toimii samoin myös radan ulkopuolella, mutta nurmi, lumi ja hiekka hidastavat autoa entiseen tapaan.
 - Savu ja pakoputken liekki näyttävät määrän: keltainen, oranssi, täytenä sininen. Moottorin ääni nousee.
 - Turbon aikana vire ei anna lisää vauhtia.
 

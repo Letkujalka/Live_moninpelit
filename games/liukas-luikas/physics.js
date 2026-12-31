@@ -24,16 +24,14 @@
   };
 
   // Vire kertyy pitkästä luisusta kaasu pohjassa. Suunnan vaihto aloittaa luisun keston
-  // alusta, joten suoralla nykiminen ei kannata. Ajoradan ulkopuolella vire katoaa nopeasti.
-  const OFFROAD_LOSS = 0.3; // s täydestä tyhjään
-  function stepHeat(car, ctl, surf, p, vf, vl, dt) {
+  // alusta, joten suoralla nykiminen ei kannata. Alusta ei vaikuta vireeseen, se hidastaa muutenkin.
+  function stepHeat(car, ctl, p, vf, vl, dt) {
     const dir = Math.sign(vl);
-    const sliding = surf.road && ctl.throttle > 0.5 && vf > 0 && Math.hypot(vf, vl) > 100 &&
+    const sliding = ctl.throttle > 0.5 && vf > 0 && Math.hypot(vf, vl) > 100 &&
       Math.atan2(Math.abs(vl), vf) > p.heatAngle * Math.PI / 180;
     car.slideTime = sliding ? (dir === car.slideDir ? car.slideTime + dt : dt) : 0;
     car.slideDir = dir;
     if (Math.abs(car.spin) > 3) car.heat = 0; // pyörähdys
-    else if (!surf.road) car.heat -= dt / (OFFROAD_LOSS + 2 * (LL.CARS[car.type].offroad || 0));
     else if (car.slideTime > p.heatHold) car.heat += dt / p.heatCharge;
     else car.heat -= dt / p.heatFade;
     car.heat = clamp(car.heat, 0, 1);
@@ -54,7 +52,7 @@
     let vf = car.vx * cos + car.vy * sin;
     let vl = -car.vx * sin + car.vy * cos;
 
-    stepHeat(car, ctl, surf, p, vf, vl, dt);
+    stepHeat(car, ctl, p, vf, vl, dt);
     const lift = car.boost > 0 ? 1 : 1 + p.heatBoost * car.heat; // turbo ja vire eivät kertaudu
     const top = p.topSpeed * surf.speed * lift;
     if (ctl.throttle > 0 && vf < top) {

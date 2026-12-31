@@ -19,16 +19,16 @@
     ['highSpeedSteer', 0.25, 0, 0.8, 0.05, 'Vakaus vauhdissa', 'Paljonko ohjaus jäykistyy huippunopeudessa'],
     ['turnResponse', 12, 2, 30, 1, 'Ohjauksen herkkyys', 'Kuinka nopeasti auto vastaa rattiin'],
     ['steerSpeed', 8, 1, 20, 0.5, 'Ratin nopeus', 'Pehmentää näppäimistön ohjausta'],
-    // Vire: pitkä luisu ajoradalla nostaa huippunopeutta (physics.js: stepHeat)
-    ['heatBoost', 0.2, 0, 0.6, 0.01, 'Vire: voima', 'Täyden vireen lisä huippunopeuteen, 0 = pois'],
-    ['heatCharge', 1, 0.2, 4, 0.1, 'Vire: kertyminen', 'Sekunteja luisua tyhjästä täyteen'],
-    ['heatFade', 2, 0.3, 8, 0.1, 'Vire: hiipuminen', 'Sekunteja täydestä tyhjään suoraan ajaessa'],
-    ['heatHold', 0.35, 0, 1, 0.05, 'Vire: luisun kesto', 'Näin kauan samaan suuntaan, ennen kuin virettä kertyy'],
-    ['heatAngle', 12, 3, 45, 1, 'Vire: luisun jyrkkyys', 'Pienin luisukulma asteina'],
+    // Vire: pitkä luisu nostaa huippunopeutta (physics.js: stepHeat)
+    ['heatBoost', 0.25, 0, 0.6, 0.01, 'Vire: voima', 'Täyden vireen lisä huippunopeuteen, 0 = pois'],
+    ['heatCharge', 0.8, 0.2, 4, 0.1, 'Vire: kertyminen', 'Sekunteja luisua tyhjästä täyteen'],
+    ['heatFade', 2.5, 0.3, 8, 0.1, 'Vire: hiipuminen', 'Sekunteja täydestä tyhjään suoraan ajaessa'],
+    ['heatHold', 0.3, 0, 1, 0.05, 'Vire: luisun kesto', 'Näin kauan samaan suuntaan, ennen kuin virettä kertyy'],
+    ['heatAngle', 6, 3, 45, 1, 'Vire: luisun jyrkkyys', 'Pienin luisukulma asteina'],
     ['handbrakeGrip', 0.35, 0.05, 1, 0.05, 'Käsijarrun pito', 'Pidosta jäljellä käsijarrulla'],
     ['handbrakeTurn', 1.3, 1, 2.5, 0.05, 'Käsijarrun kääntö', 'Kääntyvyyden kerroin käsijarrulla'],
     ['bounce', 0.35, 0, 1, 0.05, 'Kimmoisuus', 'Törmäysten kimmoisuus'],
-    ['bumpSpin', 0.5, 0, 2, 0.05, 'Törmäyspyöritys', 'Kuinka paljon tönäisy kääntää autoa'],
+    ['bumpSpin', 0.2, 0, 2, 0.05, 'Törmäyspyöritys', 'Kuinka paljon tönäisy kääntää autoa'],
   ].map(([key, value, min, max, step, label, help]) => ({ key, value, min, max, step, label, help }));
   LL.PHYSICS = Object.fromEntries(LL.TUNING.map((t) => [t.key, t.value]));
 
@@ -111,7 +111,7 @@
   // etteivät vanhat ajat ole enää vertailukelpoisia: taulu alkaa silloin tyhjästä.
   LL.ONLINE = {
     url: 'https://script.google.com/macros/s/AKfycbxmxE7OqzLa-T8Sod70cxhjullWBxYQxnGjt135RS_YhqvG9wTGguEsDwUX1QcasOGj/exec',
-    rules: 2,
+    rules: 3,
   };
 
   LL.PLAYER_COLORS = [

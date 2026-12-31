@@ -7,9 +7,10 @@ const track = tracks[0];
 const NONE = { steer: 0, throttle: 0, brake: 0, handbrake: false, weapon: false };
 
 // Yksinkertainen kuski: ohjaa keskilinjan pisteeseen auton edessä.
-function bot(car, look = 75, limit = 240, on = track) {
+// side: ajolinjan etäisyys keskilinjasta.
+function bot(car, look = 75, limit = 240, on = track, side = 0) {
   const p = on.at(on.nearest(car.x, car.y).s + look);
-  let a = Math.atan2(p.y - car.y, p.x - car.x) - car.angle;
+  let a = Math.atan2(p.y + p.tx * side - car.y, p.x - p.ty * side - car.x) - car.angle;
   a = Math.atan2(Math.sin(a), Math.cos(a));
   const fast = Math.abs(a) > 0.45 && car.forward > limit * 0.75;
   return { ...NONE, steer: Math.max(-1, Math.min(1, a * 3)), throttle: fast || car.forward > limit ? 0 : 1, brake: fast ? 0.5 : 0 };
@@ -70,11 +71,13 @@ test('täysi vire nostaa huippunopeutta ja hiipuu suoralla', () => {
   assert.equal(car.heat, 0);
 });
 
-test('vire katoaa nurmella, pyörähdyksessä ja esteeseen törmätessä', () => {
+test('vire säilyy nurmella mutta katoaa pyörähdyksessä ja esteeseen törmätessä', () => {
   const hot = () => Object.assign(LL.createCar('perus', { x: 0, y: 0, angle: 0 }), { vx: 300, heat: 1 });
-  assert.equal(drive('grass', { throttle: 1 }, 0.4, hot()).heat, 0);
+  assert.ok(drive('grass', { throttle: 1 }, 0.4, hot()).heat > 0.7);
+  assert.ok(swing(9, 1.2, 'grass').heat > 0.5);
+  // Nurmi hidastaa silti: täysikin vire jää alle asfaltin huippunopeuden.
+  assert.ok(LL.SURFACES.grass.speed * (1 + LL.PHYSICS.heatBoost) < 0.9);
   assert.equal(drive('asphalt', { throttle: 1 }, 0.02, Object.assign(hot(), { spin: 5 })).heat, 0);
-  assert.ok(drive('grass', { throttle: 1 }, 0.4, Object.assign(hot(), { type: 'ralli' })).heat > 0.5);
   const race = LL.createRace(track, ['perus']);
   race.time = 1;
   Object.assign(race.cars[0], { x: LL.WORLD_W - 16, y: 360, angle: 0, vx: 300, heat: 1 });
@@ -392,7 +395,7 @@ for (const tr of tracks) test(`${tr.def.name}: neljän kisa aseilla menee maalii
       LL.stepRace(race, race.cars.map((c, i) => {
         stuck[i] = Math.abs(c.forward) < 25 && stuck[i] >= 0 ? stuck[i] + LL.DT : stuck[i] < 0 ? stuck[i] + LL.DT : 0;
         if (stuck[i] > 1) stuck[i] = -0.8; // peruuttaa hetken
-        const ctl = bot(c, 70, 205 + i * 8, tr);
+        const ctl = bot(c, 70, 205 + i * 8, tr, (i - 1.5) * 16); // omat linjat, jotta sivussakin olevat laatikot osuvat
         if (stuck[i] < 0) Object.assign(ctl, { throttle: 0, brake: 1, steer: -ctl.steer });
         return { ...ctl, weapon: Math.floor(race.time * 2) % 2 === 0 };
       }));
