@@ -13,7 +13,7 @@ function bot(car, look = 75, limit = 240, on = track, side = 0) {
   let a = Math.atan2(p.y + p.tx * side - car.y, p.x - p.ty * side - car.x) - car.angle;
   a = Math.atan2(Math.sin(a), Math.cos(a));
   const fast = Math.abs(a) > 0.45 && car.forward > limit * 0.75;
-  return { ...NONE, steer: Math.max(-1, Math.min(1, a * 3)), throttle: fast || car.forward > limit ? 0 : 1, brake: fast ? 0.5 : 0 };
+  return { ...NONE, steer: car.leap > 0 ? 0 : Math.max(-1, Math.min(1, a * 3)), throttle: fast || car.forward > limit ? 0 : 1, brake: fast ? 0.5 : 0 };
 }
 function run(race, control, maxTime = 200) {
   while (!race.over && race.time < maxTime) LL.stepRace(race, race.cars.map(control));
@@ -122,9 +122,13 @@ test('hyppy pitenee vauhdin mukana, hiljaa ajava ja ohi ajava eivät hyppää', 
   assert.equal(leap(330, { y: 460 }).length, 0);
 });
 
-test('ilmassa ei ohjata, ja vire ja vauhti säilyvät', () => {
+test('ilmassa keula kääntyy hitaammin kuin maassa, mutta lentosuunta, vire ja vauhti säilyvät', () => {
   const { car } = leap(330, { heat: 0.8, steer: 1 });
-  assert.ok(Math.abs(car.angle) < 0.35);
+  const { car: straight } = leap(330);
+  const ground = drive('asphalt', { throttle: 1, steer: 1 }, 0.56, Object.assign(LL.createCar('perus', { x: 0, y: 0, angle: 0 }), { vx: 330 }));
+  assert.ok(car.angle > ground.angle * 0.6 && car.angle < ground.angle * 0.9, `${car.angle} / ${ground.angle}`);
+  assert.ok(Math.abs(Math.atan2(car.vy, car.vx)) < 0.1);
+  assert.ok(Math.abs(car.x - straight.x) < 5);
   assert.ok(Math.hypot(car.vx, car.vy) > 325);
   assert.ok(car.heat > 0.75);
   assert.equal(car.leap, 0);

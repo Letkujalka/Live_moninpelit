@@ -82,7 +82,9 @@
 
     const rolling = clamp(Math.abs(vf) / 80, 0, 1) * Math.sign(vf);
     const stiff = 1 - p.highSpeedSteer * Math.min(1, Math.abs(vf) / p.topSpeed);
-    const target = car.steer * p.turnRate * stiff * rolling * (ctl.handbrake ? p.handbrakeTurn : 1);
+    // Hypyssä kääntyy vain keula: lentosuunta säilyy, eikä kääntyvyys riipu siitä, mihin keula osoittaa.
+    const target = surf.leap ? car.steer * p.turnRate * (1 - p.highSpeedSteer) * p.airTurn
+      : car.steer * p.turnRate * stiff * rolling * (ctl.handbrake ? p.handbrakeTurn : 1);
     car.yaw += (target - car.yaw) * (1 - Math.exp(-p.turnResponse * dt));
     car.spin *= Math.exp(-5 * dt);
 

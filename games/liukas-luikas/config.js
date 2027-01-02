@@ -28,6 +28,7 @@
     ['handbrakeGrip', 0.35, 0.05, 1, 0.05, 'Käsijarrun pito', 'Pidosta jäljellä käsijarrulla'],
     ['handbrakeTurn', 1.3, 1, 2.5, 0.05, 'Käsijarrun kääntö', 'Kääntyvyyden kerroin käsijarrulla'],
     ['jumpPower', 1, 0.3, 2, 0.05, 'Hyppyrit: voima', 'Hypyn pituus; myös vauhti pidentää hyppyä'],
+    ['airTurn', 0.75, 0, 1.5, 0.05, 'Hyppyrit: kääntö ilmassa', 'Kääntyvyyden kerroin hypyssä, 0 = ei käänny'],
     ['bounce', 0.35, 0, 1, 0.05, 'Kimmoisuus', 'Törmäysten kimmoisuus'],
     ['bumpSpin', 0.2, 0, 2, 0.05, 'Törmäyspyöritys', 'Kuinka paljon tönäisy kääntää autoa'],
   ].map(([key, value, min, max, step, label, help]) => ({ key, value, min, max, step, label, help }));
@@ -121,7 +122,7 @@
   // etteivät vanhat ajat ole enää vertailukelpoisia: taulu alkaa silloin tyhjästä.
   LL.ONLINE = {
     url: 'https://script.google.com/macros/s/AKfycbxmxE7OqzLa-T8Sod70cxhjullWBxYQxnGjt135RS_YhqvG9wTGguEsDwUX1QcasOGj/exec',
-    rules: 4,
+    rules: 5,
   };
 
   LL.PLAYER_COLORS = [

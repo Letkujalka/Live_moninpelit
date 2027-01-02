@@ -140,7 +140,7 @@
     let a = Math.atan2(p.y - car.y, p.x - car.x) - car.angle;
     a = Math.atan2(Math.sin(a), Math.cos(a));
     const fast = Math.abs(a) > 0.45 && car.forward > limit * 0.75;
-    return { steer: clamp(a * 3, -1, 1), throttle: fast || car.forward > limit ? 0 : 1, brake: fast ? 0.5 : 0, handbrake: false, weapon: false };
+    return { steer: car.leap > 0 ? 0 : clamp(a * 3, -1, 1), throttle: fast || car.forward > limit ? 0 : 1, brake: fast ? 0.5 : 0, handbrake: false, weapon: false };
   };
   LL.testLap = function (track) {
     for (const limit of [200, 160, 260]) {

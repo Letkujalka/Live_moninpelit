@@ -66,7 +66,8 @@ ja tallennetaan `tracks.js`:ään. Tulostaulun tunnus vaihtuu sisällön mukana,
 ## Hyppyrit
 
 - Hypyn pituus kasvaa vauhdin neliössä: huippunopeudesta noin 190 pikseliä, 200:n vauhdista 70.
-- Ilmassa auto suurenee, eikä sitä voi ohjata eikä jarruttaa. Vire ja luisu säilyvät.
+- Ilmassa auto suurenee. Sitä voi kääntää hieman hitaammin kuin maassa, mutta lentosuunta ei muutu, joten vinossa laskeutuva auto
+  lähtee luisuun. Kaasu ja jarru eivät toimi. Vire säilyy. Säädin on *Hyppyrit: kääntö ilmassa*.
 - Ilmassa oleva lentää autojen, ammusten, läikkien, laatikoiden ja rengasvallien yli, mutta ei puun.
 - Väärään suuntaan hyppyri ei tee mitään.
 - Säädin *Hyppyrit: voima* on T-paneelissa.

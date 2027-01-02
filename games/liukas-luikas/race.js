@@ -109,7 +109,9 @@
     }
 
     for (const car of race.cars) {
-      const ctl = race.time < 0 || car.air > 0 ? IDLE : car.finished ? FINISHED : controls[car.index];
+      // Hypyssä voi vain kääntää autoa, puskurien heittämänä ei sitäkään.
+      const ctl = race.time < 0 ? IDLE : car.air > 0 ? { ...IDLE, steer: car.leap > 0 && !car.finished ? controls[car.index].steer : 0 }
+        : car.finished ? FINISHED : controls[car.index];
       car.surface = race.track.surfaceAt(car.x, car.y, car.level);
       LL.stepCar(car, ctl, LL.gripUnder(car), dt);
       if (car.air > 0 && car.air <= dt) {
