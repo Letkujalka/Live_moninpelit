@@ -51,6 +51,7 @@ test('checkpointit kosketaan listan järjestyksessä mistä suunnasta tahansa', 
 });
 
 test('checkpointin ja maalin saa hypätä yli millä tahansa radalla, myös vähän viivan pään ohi', () => {
+  let tried = 0;
   for (const def of LL.TRACKS) {
     const track = LL.buildTrack(def), open = { ...track, obstacles: [], jumps: [] };
     track.gates.forEach((g, i) => {
@@ -64,13 +65,20 @@ test('checkpointin ja maalin saa hypätä yli millä tahansa radalla, myös väh
         for (let k = 0; k < 30; k++) LL.stepRace(race, [{ steer: 0, throttle: 0, brake: 0 }]);
         return i ? car.passed === track.gates.length + i + 1 : car.finished;
       };
-      for (const off of [0, width * 0.4, -width * 0.4, width / 2 + 25, -width / 2 - 25]) assert.ok(fly(off, true), `${def.name} ${i}: ${off}`);
-      const far = [x2 + (x2 - x1) / width * 80, y2 + (y2 - y1) / width * 80];
-      const inside = far[0] > 50 && far[0] < LL.WORLD_W - 50 && far[1] > LL.HUD_H + 50 && far[1] < LL.WORLD_H - 50;
-      if (inside) assert.ok(!fly(width / 2 + 80, true), `${def.name} ${i}: kaukaa ohi`); // ruudun reuna työntäisi takaisin
-      if (inside && !g.level) assert.ok(!fly(width / 2 + 25, false), `${def.name} ${i}: maassa ohi`);
+      // Lennot, jotka osuisivat ruudun reunaan, jätetään pois: reuna työntäisi auton takaisin.
+      const inside = (off) => [-30, 0, 45].every((along) => {
+        const x = (x1 + x2) / 2 + (x2 - x1) / width * off + p.tx * along, y = (y1 + y2) / 2 + (y2 - y1) / width * off + p.ty * along;
+        return x > 20 && x < LL.WORLD_W - 20 && y > LL.HUD_H + 20 && y < LL.WORLD_H - 20;
+      });
+      const expect = (off, air, ok) => { if (inside(off)) { assert.equal(fly(off, air), ok, `${def.name} ${i}: ${off} ${air}`); tried++; } };
+      for (const side of [-1, 1]) {
+        for (const off of [0, width * 0.4, width / 2 + 25]) expect(side * off, true, true);
+        expect(side * (width / 2 + 80), true, false);
+        if (!g.level) expect(side * (width / 2 + 25), false, false);
+      }
     });
   }
+  assert.ok(tried > 600, String(tried));
 });
 
 test('yhden checkpointin rata: kierrokset, sijoitus ja oikaisuilmoitus toimivat', () => {
