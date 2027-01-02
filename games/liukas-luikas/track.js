@@ -10,7 +10,8 @@
   const KERB = 7;
   const FAR = 64; // etäisyyskartan ulottuma keskilinjasta
 
-  // id: pysyvä tunnus tulostaululle, sama kuin taulukon Radat-välilehdellä.
+  // Radan kentät. Radat itse ovat tiedostossa tracks.js.
+  // checkpoints: viivat [x1, y1, x2, y2], joita pitää koskettaa järjestyksessä. Tyhjä = oletuspaikat mutkissa.
   // ground, road: LL.SURFACES-avaimet. sand on radan ulkopuolella, ice myös radan päällä.
   // pits: kuin sand, mutta myös ajoradan päällä.
   // domes: pyöreät hyppyrit [x, y, säde], joista hyppää tulosuuntaan.
@@ -18,142 +19,6 @@
   // Kun rata risteää itsensä kanssa, risteykseen tulee silta. bridges: [x, y, kerta], kumpi
   // ohitus kierroksella (1 tai 2) menee yli; ilman merkintää jälkimmäinen.
   // Ajosuunta on pisteiden järjestys, ja maaliviiva on ensimmäisessä pisteessä.
-  LL.TRACKS = [
-    {
-      id: 'koti',
-      name: 'Kotirata',
-      ground: 'grass', road: 'asphalt',
-      width: 94,
-      gates: 14,
-      line: [
-        [700, 645], [900, 645], [1070, 638], [1180, 565], [1175, 455], [1125, 370],
-        [1160, 280], [1175, 180], [1080, 108], [920, 108], [780, 150], [735, 280],
-        [690, 420], [590, 480], [490, 410], [460, 270], [390, 140], [260, 105],
-        [130, 150], [92, 280], [175, 375], [195, 460], [130, 550], [215, 640],
-        [400, 645],
-      ],
-      sand: [ // [x, y, säde x, säde y]
-        [1215, 640, 70, 80], [1230, 90, 60, 60], [590, 545, 90, 32], [60, 90, 60, 60], [45, 620, 48, 80],
-        [1035, 390, 32, 60],
-      ],
-      walls: [ // rengasvallit [x1, y1, x2, y2]
-        [540, 300, 640, 300], [860, 230, 980, 230], [290, 250, 290, 310], [330, 545, 430, 545],
-        [880, 530, 1010, 530],
-      ],
-      trees: [
-        [590, 90], [640, 130], [540, 150], [600, 215], [880, 330], [940, 380], [850, 420], [900, 470],
-        [340, 390], [390, 470], [310, 470], [1000, 290], [35, 420], [30, 370], [230, 230], [780, 550],
-        [1250, 330], [1245, 400],
-      ],
-    },
-    {
-      id: 'aavikko',
-      name: 'Aavikkorata', // nopea, pitkiä kaaria
-      ground: 'desert', road: 'asphalt',
-      width: 104,
-      gates: 14,
-      line: [
-        [700, 112], [480, 112], [280, 120], [135, 190], [85, 340], [115, 510], [230, 620],
-        [390, 620], [510, 520], [590, 400], [700, 330], [815, 390], [890, 520], [1010, 625],
-        [1150, 590], [1205, 440], [1190, 270], [1090, 150], [910, 112],
-      ],
-      sand: [
-        [60, 660, 90, 80], [1240, 680, 90, 70], [1240, 80, 80, 60], [50, 80, 70, 60], [700, 470, 60, 45],
-        [310, 380, 90, 50],
-      ],
-      walls: [[230, 300, 400, 300], [960, 300, 1070, 300], [640, 610, 760, 610]],
-      trees: [
-        [300, 220], [500, 230], [450, 390], [220, 430], [320, 500], [400, 470], [860, 230], [960, 230],
-        [1070, 430], [1010, 490], [940, 400], [570, 670], [830, 670], [700, 545], [610, 540], [800, 560],
-      ],
-    },
-    {
-      id: 'talvi',
-      name: 'Talvirata', // pitkä serpentiini, jäisiä kohtia
-      ground: 'snow', road: 'asphalt',
-      width: 98,
-      gates: 18,
-      laps: 4,
-      line: [
-        [620, 652], [850, 652], [1070, 640], [1190, 550], [1212, 380], [1185, 200], [1070, 112],
-        [850, 108], [600, 108], [350, 105], [160, 125], [85, 220], [170, 305], [350, 310],
-        [560, 290], [780, 285], [930, 320], [970, 395], [900, 465], [720, 478], [500, 472],
-        [290, 465], [130, 480], [80, 565], [170, 645], [380, 655],
-      ],
-      sand: [],
-      ice: [[1205, 380, 45, 75], [600, 108, 90, 34], [970, 395, 40, 40], [420, 470, 75, 30], [100, 215, 45, 40]],
-      walls: [[330, 205, 480, 205], [680, 195, 830, 195], [300, 388, 520, 388], [660, 382, 800, 382],
-        [330, 562, 480, 562], [720, 565, 880, 565]],
-      trees: [
-        [580, 200], [930, 200], [1010, 210], [1080, 260], [1095, 340], [1090, 430], [1080, 500], [1010, 550],
-        [600, 385], [230, 385], [160, 390], [600, 565], [250, 560], [30, 390], [35, 60], [1245, 80], [1240, 660],
-      ],
-    },
-    {
-      id: 'metsa',
-      name: 'Metsärata', // kapea ja mutkikas soratie
-      ground: 'grass', road: 'gravel', kerbs: false,
-      width: 88,
-      gates: 16,
-      laps: 4,
-      line: [
-        [700, 655], [480, 655], [250, 645], [115, 580], [80, 420], [85, 230], [170, 115],
-        [285, 165], [310, 310], [335, 450], [430, 525], [525, 450], [540, 290], [590, 155],
-        [700, 108], [800, 180], [820, 330], [855, 460], [940, 520], [1025, 445], [1035, 280],
-        [1070, 145], [1150, 108], [1205, 200], [1208, 400], [1185, 565], [1070, 645], [900, 655],
-      ],
-      sand: [],
-      walls: [[640, 560, 740, 560], [390, 95, 460, 95], [890, 90, 960, 90]],
-      trees: [
-        [195, 240], [190, 340], [205, 430], [220, 530], [170, 500], [310, 560], [410, 180], [425, 260], [415, 350],
-        [430, 420], [470, 160], [500, 90], [660, 230], [690, 320], [645, 400], [720, 430], [680, 490],
-        [600, 540], [780, 540], [920, 170], [930, 260], [920, 350], [945, 420], [1120, 260], [1115, 350],
-        [1115, 450], [1090, 540], [30, 90], [60, 660], [1250, 660], [345, 75], [840, 70],
-      ],
-    },
-    {
-      id: 'hyppy',
-      name: 'Hyppyrirata', // hyppyrit ja niiden takana hiekkakuopat
-      ground: 'desert', road: 'gravel',
-      width: 100,
-      gates: 14,
-      line: [
-        [620, 645], [850, 645], [1060, 638], [1185, 560], [1208, 400], [1185, 220], [1070, 118],
-        [880, 108], [640, 108], [400, 108], [200, 125], [95, 220], [140, 325], [300, 340],
-        [470, 340], [560, 410], [470, 485], [300, 485], [140, 520], [115, 610], [230, 650],
-        [420, 645],
-      ],
-      jumps: [[760, 645], [1185, 480, 50], [800, 118, 70]],
-      pits: [[822, 645, 32, 60], [712, 122, 56, 36]],
-      sand: [[1000, 330, 90, 60], [700, 520, 60, 40], [35, 420, 40, 60]],
-      walls: [[240, 412, 400, 412], [680, 250, 840, 250], [900, 520, 1040, 520]],
-      trees: [
-        [300, 230], [440, 220], [560, 260], [660, 340], [760, 410], [860, 340], [980, 230], [1080, 440],
-        [1060, 300], [820, 480], [640, 440], [1250, 660], [1245, 80], [30, 60], [40, 340], [580, 540],
-      ],
-    },
-    {
-      id: 'kahdeksikko',
-      name: 'Kahdeksikko', // silta, jonka voi alittaa tai ylittää hyppäämällä
-      ground: 'grass', road: 'asphalt',
-      width: 90,
-      gates: 14,
-      line: [
-        [95, 400], [135, 580], [255, 655], [385, 625], [470, 550], [640, 380], [810, 210],
-        [895, 135], [1030, 100], [1165, 170], [1192, 290], [1158, 390], [1188, 500], [1155, 612],
-        [1030, 662], [895, 625], [810, 550], [640, 380], [470, 210], [385, 135], [250, 105],
-        [130, 190],
-      ],
-      bridges: [[640, 380, 2]],
-      jumps: [[592, 460, 44]],
-      sand: [[1240, 390, 40, 70], [640, 610, 90, 40], [640, 150, 90, 40], [40, 650, 50, 50]],
-      walls: [[210, 330, 210, 450], [980, 260, 980, 380]],
-      trees: [
-        [300, 260], [330, 380], [290, 500], [420, 380], [860, 380], [900, 290], [900, 480], [1010, 480],
-        [1060, 250], [560, 90], [740, 680], [530, 670], [700, 80], [1245, 70], [1250, 670], [30, 70],
-      ],
-    },
-  ];
 
   function catmull(p0, p1, p2, p3, t) {
     const f = (a, b, c, d) => 0.5 * (2 * b + (c - a) * t +
@@ -311,8 +176,7 @@
       return best;
     };
     // Portit, joiden kautta kierros pitää ajaa. Ensimmäinen on maaliviiva.
-    // Radan gates-luku: portteja tasavälein, ja ne ylitetään ajosuuntaan.
-    // checkpoints-lista: vapaat viivat [x1, y1, x2, y2], joita riittää koskettaa järjestyksessä.
+    // Checkpointeja riittää koskettaa järjestyksessä.
     // Portti jatkuu radan ohi niin pitkälle kuin tämä kohta on lähin osa rataa:
     // leveäksi ajaminen sallitaan, mutta mutkan yli ei voi oikaista.
     const gateAt = (p, from) => {
@@ -329,17 +193,13 @@
       return { s: p.s, x: p.x, y: p.y, tx: p.tx, ty: p.ty, level: p.bridge ? 1 : 0, from, left, right,
         ends: [p.x + p.ty * left, p.y - p.tx * left, p.x - p.ty * right, p.y + p.tx * right] };
     };
-    const free = Array.isArray(def.checkpoints);
-    let gates;
-    if (free) {
-      let from = 1;
-      const lines = def.checkpoints.length ? def.checkpoints : autoCheckpoints(pts, length, half, bridges);
-      gates = [gateAt(at(0), 0), ...lines.map((ends) => {
-        const x = (ends[0] + ends[2]) / 2, y = (ends[1] + ends[3]) / 2, { s } = nearest(x, y);
-        from = Math.max(from, s); // sijoituksia varten: paikka kierroksella ei kulje taaksepäin
-        return { touch: true, x, y, s, from, ends };
-      })];
-    } else gates = Array.from({ length: def.gates }, (_, i) => gateAt(at((i * length) / def.gates), (i * length) / def.gates));
+    const lines = def.checkpoints && def.checkpoints.length ? def.checkpoints : autoCheckpoints(pts, length, half, bridges);
+    let from = 1;
+    const gates = [gateAt(at(0), 0), ...lines.map((ends) => {
+      const x = (ends[0] + ends[2]) / 2, y = (ends[1] + ends[3]) / 2, { s } = nearest(x, y);
+      from = Math.max(from, s); // sijoituksia varten: paikka kierroksella ei kulje taaksepäin
+      return { touch: true, x, y, s, from, ends };
+    })];
     gates.forEach((gate, i) => { gate.gap = (i + 1 < gates.length ? gates[i + 1].from : length) - gate.from; });
     const grid = [0, 1, 2, 3].map((i) => {
       const p = at(-(34 + i * 34)), side = i % 2 ? 20 : -20;
@@ -368,7 +228,7 @@
     }
 
     return {
-      def, surfaceKeys, laps: def.laps || LL.RACE.laps, pts, length, half, dist, near, surface, gates, grid, jumps, free, obstacles, KERB, bridges, zone, top, zoneAt,
+      def, surfaceKeys, laps: def.laps || LL.RACE.laps, pts, length, half, dist, near, surface, gates, grid, jumps, obstacles, KERB, bridges, zone, top, zoneAt,
       surfaceAt: (x, y, level) => (level ? def.road : surfaceKeys[surface[pixel(x, y)]]),
       // Taso, jolle kohdassa oleva kappale kuuluu, kun se tulee tasolta level.
       levelAt(x, y, level) { const z = zoneAt(x, y); return z === 0 ? 0 : z === 1 ? 1 : level; },

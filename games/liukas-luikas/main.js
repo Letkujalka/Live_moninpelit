@@ -186,7 +186,7 @@
     boardStatus = '';
     if (!online.enabled) return;
     const { def } = race.track;
-    if (!def.gates && LL.checkTrack(race.track).some((p) => p.error)) { boardStatus = 'Radassa on korjattavaa (Rataeditori), joten aikoja ei lähetetty.'; return; }
+    if (def.custom && LL.checkTrack(race.track).some((p) => p.error)) { boardStatus = 'Radassa on korjattavaa (Rataeditori), joten aikoja ei lähetetty.'; return; }
     if (!cleanTuning) { boardStatus = 'Säätöjä on muutettu (T), joten aikoja ei lähetetty tulostaululle.'; return; }
     const times = rows.filter((r) => r.car.bestLap !== null && online.names[r.player.colorIndex])
       .map((r) => ({ track: def.id, ...(/^oma-/.test(def.id) && { trackName: def.name }), car: r.car.type, name: online.names[r.player.colorIndex],

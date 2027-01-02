@@ -77,7 +77,7 @@
     }
     if (track.zone) paintBridge(ctx, track, 1);
     for (const j of track.jumps) (j.round ? paintDome : paintJump)(ctx, j);
-    if (track.free) paintCheckpoints(ctx, track);
+    paintCheckpoints(ctx, track);
     track.def.walls.forEach(([x1, y1, x2, y2]) => { // rengasvallit
       const n = Math.round(Math.hypot(x2 - x1, y2 - y1) / 12);
       for (let i = 0; i <= n; i++) {
@@ -168,7 +168,7 @@
     }
   }
 
-  // Omien ratojen checkpointit näkyvät myös kisassa, koska niiden paikat ovat vapaat.
+  // Checkpointit näkyvät myös kisassa, koska niiden paikat ovat vapaat.
   function paintCheckpoints(ctx, track) {
     ctx.save();
     ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

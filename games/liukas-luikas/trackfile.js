@@ -213,7 +213,7 @@
 
     if (drive && !found.some((f) => f.error) && LL.testLap(track) === null) {
       // Kuski ajaa vain keskilinjaa, joten ajolinjalta syrjässä oleva checkpoint ei ole virhe.
-      const plain = track.free && LL.testLap({ ...track, gates: [{ ...track.gates[0], gap: length }] }) !== null;
+      const plain = LL.testLap({ ...track, gates: [{ ...track.gates[0], gap: length }] }) !== null;
       if (plain) add(false, 'Testikuski ei osunut kaikkiin checkpointteihin keskilinjaa ajamalla. Kokeile itse, että ne saa ajettua.');
       else add(true, 'Testikuski ei päässyt rataa läpi. Loivenna mutkia tai siirrä esteitä.');
     }

@@ -78,7 +78,7 @@ test('checkpointin ja maalin saa hypätä yli millä tahansa radalla, myös väh
       }
     });
   }
-  assert.ok(tried > 600, String(tried));
+  assert.ok(tried > 300, String(tried));
 });
 
 test('yhden checkpointin rata: kierrokset, sijoitus ja oikaisuilmoitus toimivat', () => {

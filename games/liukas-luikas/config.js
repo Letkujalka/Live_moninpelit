@@ -108,7 +108,7 @@
     finishTimeout: 20, // s ensimmäisen maaliintulosta
   };
 
-  // Aloitusnäkymän valmiit kisat. tracks: ratojen key- tai id-tunnukset, random: näin monta arvottua, all: kaikki.
+  // Aloitusnäkymän valmiit kisat. tracks: ratojen key-tunnukset, random: näin monta arvottua, all: kaikki.
   LL.PRESETS = [
     { name: 'Pikaturnaus', info: '4 perusrataa', tracks: ['koti', 'aavikko', 'talvi', 'metsa'] },
     { name: 'Hypyt ja sillat', info: '5 rataa', tracks: ['hyppy', 'kahdeksikko', 'kumpu', 'solmu', 'kiito'] },

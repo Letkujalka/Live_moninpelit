@@ -83,14 +83,13 @@
     const { gates } = track, last = gates[(car.nextGate + gates.length - 1) % gates.length];
     let along = (p.s - last.s + track.length) % track.length;
     // Pitkällä välillä taaksepäin ajaminen alkaa vasta seuraavan portin jälkeisen osuuden puolivälistä.
-    const back = track.free ? (last.gap + track.length) / 2 : track.length / 2;
+    const back = (last.gap + track.length) / 2;
     const beyond = along - last.gap;
     if (along > back) along -= track.length;
     const laps = Math.floor((car.passed - 1) / gates.length);
     car.dist = laps * track.length + last.from + Math.min(along, last.gap); // ohitettu portti ei kerrytä matkaa
 
-    const ahead = (p.s - track.gates[car.nextGate].s + track.length) % track.length;
-    const missed = track.free ? beyond > 100 && beyond < (track.length - last.gap) / 2 : ahead > Math.min(100, (track.length / track.gates.length) * 0.4) && ahead < track.length / 2;
+    const missed = beyond > 100 && beyond < (track.length - last.gap) / 2;
     car.missedFor = missed ? car.missedFor + LL.DT : 0;
     const wrong = car.vx * p.tx + car.vy * p.ty < -60 && car.forward > 0;
     car.wrongFor = wrong ? car.wrongFor + LL.DT : 0;
@@ -176,7 +175,7 @@
   LL.series = { tracks: [], laps: 0 };
   LL.presetTracks = function (preset, random) {
     if (preset.all) return [...LL.TRACKS];
-    if (!preset.random) return preset.tracks.map((k) => LL.TRACKS.find((t) => (t.key || t.id) === k)).filter(Boolean);
+    if (!preset.random) return preset.tracks.map((k) => LL.TRACKS.find((t) => t.key === k)).filter(Boolean);
     const pool = [...LL.TRACKS];
     return Array.from({ length: Math.min(preset.random, pool.length) }, () => pool.splice(Math.floor((random || Math.random)() * pool.length), 1)[0]);
   };

@@ -140,8 +140,8 @@ test('hypyllä pääsee rengasvallin yli mutta ei puun', () => {
   assert.ok(leap(330, { obstacles: [{ ...at, tall: true }] }).car.vx < 100);
 });
 
-for (const tr of tracks) for (const [i, j] of tr.jumps.entries()) test(`${tr.def.name}: hyppyri ${i + 1} on radalla, ja siitä laskeutuu radalle`, () => {
-  if (j.round) { assert.equal(tr.surfaceAt(j.x, j.y), tr.def.road); return; } // suunta riippuu ajolinjasta
+// Pyöreän hyppyrin saa sijoittaa myös radan viereen.
+for (const tr of tracks) for (const [i, j] of tr.jumps.entries()) if (!j.round) test(`${tr.def.name}: hyppyri ${i + 1} on radalla, ja siitä laskeutuu radalle`, () => {
   assert.equal(tr.surfaceAt(j.x - j.tx * 20, j.y - j.ty * 20), tr.def.road);
   const v = LL.PHYSICS.topSpeed * LL.SURFACES[tr.def.road].speed, d = v * v * 0.0017;
   assert.equal(tr.surfaceAt(j.x + j.tx * d, j.y + j.ty * d), tr.def.road);
@@ -232,9 +232,12 @@ test('kahdeksikon kierrokset lasketaan alta, hypäten yli ja kannelta pudoten', 
     let jumps = 0, decks = 0;
     const race = LL.createRace(eight, ['perus']), [car] = race.cars;
     const [b] = eight.bridges;
+    // Alittavan ohituksen paikka radalla: sama kohta kuin silta, mutta eri kierroksen vaihe.
+    const under = eight.pts.filter((p) => Math.abs(p.s - b.s) > 400).reduce((m, p) => (Math.hypot(p.x - b.x, p.y - b.y) < Math.hypot(m.x - b.x, m.y - b.y) ? p : m)).s;
     while (!race.over && race.time < 130) {
-      const flying = car.air > 0, near = Math.hypot(car.x - b.x, car.y - b.y) < 260;
-      const onUnder = near && car.nextGate >= 3 && car.nextGate <= 5;
+      const flying = car.air > 0;
+      const near = Math.hypot(car.x - b.x, car.y - b.y) < 260, heading = car.vx * eight.at(under).tx + car.vy * eight.at(under).ty;
+      const onUnder = near && heading > Math.hypot(car.vx, car.vy) * 0.7;
       LL.stepRace(race, [bot(car, 75, onUnder ? limit : 215, eight, onUnder ? side : 0)]);
       if (!flying && car.air > 0) jumps++;
       if (flying && car.air <= 0 && car.level) decks++;
@@ -260,8 +263,8 @@ test('jarru pysäyttää ja vaihtaa peruutukseen', () => {
 for (const tr of tracks) {
   const { name } = tr.def;
 
-  test(`${name}: lähtöruudut ja portit ovat radalla ja esteet sen ulkopuolella`, () => {
-    for (const g of [...tr.grid, ...tr.gates]) assert.equal(tr.surfaceAt(g.x, g.y) === 'ice' ? tr.def.road : tr.surfaceAt(g.x, g.y), tr.def.road);
+  test(`${name}: lähtöruudut ja maali ovat radalla ja esteet sen ulkopuolella`, () => {
+    for (const g of [...tr.grid, tr.gates[0]]) assert.equal(tr.surfaceAt(g.x, g.y) === 'ice' ? tr.def.road : tr.surfaceAt(g.x, g.y), tr.def.road);
     for (const o of tr.obstacles) {
       if (o.rail) continue; // sillan kaiteet kuuluvat radan reunaan
       for (let t = 0; t <= 1; t += 0.05) {
@@ -348,7 +351,7 @@ test('oikaisu tai maaliviivan edestakainen ylitys ei anna kierrosta', () => {
   assert.equal(car.passed, 1);
 });
 
-test('leveäksi ajaminen hyväksytään, mutta mutkan yli ei voi oikaista', () => {
+test('maaliin voi ajaa leveästi, mutta ei viereisen radan osan kautta', () => {
   const run = (offset) => {
     const race = LL.createRace(track, ['perus']);
     race.time = 1;
@@ -359,11 +362,12 @@ test('leveäksi ajaminen hyväksytään, mutta mutkan yli ei voi oikaista', () =
   };
   assert.equal(run(track.half + 10), 1);
   assert.equal(run(-(track.half + 10)), 1);
-  for (const g of track.gates) {
+  for (const on of tracks) {
+    const [g] = on.gates;
     for (const [side, r] of [[-1, g.left], [1, g.right]]) {
-      const q = track.nearest(g.x - g.ty * side * (r - 5), g.y + g.tx * side * (r - 5));
+      const q = on.nearest(g.x - g.ty * side * (r - 5), g.y + g.tx * side * (r - 5));
       const gap = Math.abs(q.s - g.s);
-      assert.ok(r <= track.half + 15 || Math.min(gap, track.length - gap) <= 40);
+      assert.ok(r <= on.half + 15 || Math.min(gap, on.length - gap) <= 40);
     }
   }
 });

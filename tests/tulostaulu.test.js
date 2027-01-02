@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-for (const f of ['config', 'track', 'online', 'trackfile']) require(`../games/liukas-luikas/${f}.js`);
+for (const f of ['config', 'track', 'online', 'trackfile', 'tracks']) require(`../games/liukas-luikas/${f}.js`);
 
 // Jäljitelmä niistä Googlen palveluista, joita server/tulostaulu.gs käyttää.
 function server() {
@@ -126,9 +126,9 @@ test('ruuhkaraja pyytää yrittämään myöhemmin', () => {
   assert.deepEqual([send(s, lap('Aku', 15)).ok, send(s, lap('Aku', 15)).retry], [false, true]);
 });
 
-test('jokainen pelin rata on palvelimen listalla, ja raja on alle todellisten aikojen', () => {
+test('jokainen pysyvän tunnuksen rata on palvelimen listalla, ja raja on alle todellisten aikojen', () => {
   const rows = server().sheets.Radat.data.slice(1);
-  assert.deepEqual(rows.map((r) => r[0]), LL.TRACKS.map((t) => t.id));
+  assert.deepEqual(rows.map((r) => r[0]), LL.TRACKS.map((t) => t.id).filter((id) => !id.startsWith('oma-')));
   for (const [id, min] of rows) {
     const { length } = LL.buildTrack(LL.TRACKS.find((t) => t.id === id));
     assert.ok(min < length / (LL.PHYSICS.topSpeed * 1.09 * (1 + LL.PHYSICS.heatBoost)), id); // koko matka Kilpurilla täydessä vireessä

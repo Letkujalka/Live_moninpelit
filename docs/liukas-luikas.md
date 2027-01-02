@@ -57,11 +57,11 @@ Säätimet ovat T-paneelissa nimellä *Vire*. Arvo *Vire: voima* 0 poistaa mekan
 | Mikrorata | asfaltti, nurmi | 8 | lyhyt ja tiukka |
 | Kiitotie | asfaltti, nurmi | 5 | pitkät suorat ja pitkät hypyt |
 
-Kuusi ensimmäistä ovat `track.js`:ssä ja loput `tracks.js`:ssä rataeditorin muodossa. Valmiit kisat ovat
-`LL.PRESETS`-listassa (`config.js`).
+Radat ovat `tracks.js`:ssä rataeditorin muodossa, ja valmiit kisat `LL.PRESETS`-listassa (`config.js`).
 
 **Oletusradan vaihto:** kopioi rata editorissa, muokkaa ja ota jakolinkki. Linkin koodi puretaan `LL.decodeTrack`illa
-ja tallennetaan `tracks.js`:ään. Tulostaulun tunnus vaihtuu sisällön mukana, joten taulu alkaa tyhjästä.
+ja tallennetaan `tracks.js`:ään. Kuudella ensimmäisellä radalla on pysyvä `id` tulostaululla, joten niiden muuttuessa
+kasvatetaan `LL.ONLINE.rules`-numeroa. Muilla tunnus vaihtuu sisällön mukana.
 
 ## Hyppyrit
 
@@ -87,7 +87,7 @@ Aulan linkki *Rataeditori*. Muutokset tallentuvat heti selaimen muistiin, ja oma
 turnauksen ratojen jälkeen merkinnällä *(oma)*.
 
 - **Jakolinkki** sisältää koko radan (`#rata=…`), joten palvelinta ei tarvita. Avattu rata tallentuu omiin ratoihin.
-- **Checkpointit** (`checkpoints: [[x1, y1, x2, y2]]`) ovat vapaita viivoja. Auton pitää koskettaa niitä listan järjestyksessä mistä suunnasta tahansa; muuten saa oikaista. Checkpointin ja maalin voi ylittää myös ilmassa, jolloin viiva on 40 pikseliä pidempi molemmista päistä. Tyhjä lista = oletus: enintään neljä, kierroksen jyrkimmissä mutkissa. Valmiit radat käyttävät yhä `gates`-portteja, jotta niiden ennätykset pysyvät vertailukelpoisina.
+- **Checkpointit** (`checkpoints: [[x1, y1, x2, y2]]`) ovat vapaita viivoja. Auton pitää koskettaa niitä listan järjestyksessä mistä suunnasta tahansa; muuten saa oikaista. Checkpointin ja maalin voi ylittää myös ilmassa, jolloin viiva on 40 pikseliä pidempi molemmista päistä. Tyhjä lista = oletus: enintään neljä, kierroksen jyrkimmissä mutkissa.
 - **Pyöreä hyppyri** (`domes: [[x, y, säde]]`) heittää auton tulosuuntaan, tuli se mistä suunnasta tahansa.
 - **Tulostaulu:** radan tunnus (`oma-…`) lasketaan radan sisällöstä. Saman linkin saaneet ajavat samalle taululle, nimen vaihto ei muuta mitään, ja muokattu rata aloittaa tyhjältä taululta. Jos radassa on virheitä, aikoja ei lähetetä.
 - **Tarkistus** (`LL.checkTrack`) etsii ajettavuutta haittaavat kohdat, ja jaettaessa testikuski ajaa kierroksen. Virheellistä rataa voi kokeilla mutta ei jakaa.
@@ -136,13 +136,13 @@ etumatkaa on yli 60 pikseliä eli reilut kaksi autonmittaa.
 
 - **Auto:** uusi rivi `LL.CARS`-listaan (`config.js`) ja kori `BODIES`-listaan (`render.js`). `tune` on kertoimia perusarvoille. Auto tulee valikkoon itsestään, ja aulan pylväät lasketaan arvoista.
 - **Ase:** arvot ja kuvake `LL.WEAPONS`-listaan (`config.js`), käyttäytyminen `fire`-listaan ja ulkonäkö `mounts`-listaan (`weapons.js`). Ammukset, lammikot ja muut kappaleet ovat `race.entities`-listassa.
-- **Rata:** uusi kohta `LL.TRACKS`-listaan (`track.js`): alustat, leveys, keskilinjan pisteet, hiekat, jäät, hyppyrit (`jumps`), sillat (`bridges`), kuopat (`pits`), vallit ja puut. `npm test` tarkistaa jokaisen radan: se mahtuu ruudulle, ei mene itsensä päälle, esteet eivät ole tiellä ja kuski pääsee maaliin.
+- **Rata:** uusi kohta `LL.TRACKS`-listaan (`tracks.js`), helpoimmin rataeditorin jakolinkistä: alustat, leveys, keskilinjan pisteet, hiekat, jäät, hyppyrit (`jumps`), sillat (`bridges`), kuopat (`pits`), vallit ja puut. `npm test` tarkistaa jokaisen radan: se mahtuu ruudulle, ei mene itsensä päälle, esteet eivät ole tiellä ja kuski pääsee maaliin.
 - **Alusta:** arvot `LL.SURFACES`-listaan (`config.js`) ja väri `GROUND`-listaan (`render.js`).
 
 ## Tiedostot
 
-`config.js` arvot · `track.js` rata · `physics.js` auto ja törmäykset · `weapons.js` aseet ja laatikot · `race.js` kisan kulku ·
-`controls.js` napit · `keys.js` näppäinten vaihto · `render.js` piirto · `ui.js` ruudut · `audio.js` äänet · `tuning.js` säätöpaneeli · `online.js` yhteys tulostauluun · `board.js` tulostaulu ja nimet · `trackfile.js` omat radat, jakokoodi ja tarkistus · `editor.js` rataeditori · `gallery.js` kenttägalleria · `tracks.js` lisää valmiita ratoja · `menu.js` aloitusnäkymä · `main.js` pelin runko
+`config.js` arvot · `track.js` radan geometria · `physics.js` auto ja törmäykset · `weapons.js` aseet ja laatikot · `race.js` kisan kulku ·
+`controls.js` napit · `keys.js` näppäinten vaihto · `render.js` piirto · `ui.js` ruudut · `audio.js` äänet · `tuning.js` säätöpaneeli · `online.js` yhteys tulostauluun · `board.js` tulostaulu ja nimet · `trackfile.js` omat radat, jakokoodi ja tarkistus · `editor.js` rataeditori · `gallery.js` kenttägalleria · `tracks.js` valmiit radat · `menu.js` aloitusnäkymä · `main.js` pelin runko
 
 `config`, `track`, `physics`, `weapons`, `race` ja `controls` eivät tarvitse selainta, joten ne testataan Nodella.
 
