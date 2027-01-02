@@ -87,7 +87,7 @@ Aulan linkki *Rataeditori*. Muutokset tallentuvat heti selaimen muistiin, ja oma
 turnauksen ratojen jälkeen merkinnällä *(oma)*.
 
 - **Jakolinkki** sisältää koko radan (`#rata=…`), joten palvelinta ei tarvita. Avattu rata tallentuu omiin ratoihin.
-- **Checkpointit** (`checkpoints: [[x1, y1, x2, y2]]`) ovat vapaita viivoja. Auton pitää koskettaa niitä listan järjestyksessä mistä suunnasta tahansa; muuten saa oikaista. Tyhjä lista = oletus: enintään neljä, kierroksen jyrkimmissä mutkissa. Valmiit radat käyttävät yhä `gates`-portteja, jotta niiden ennätykset pysyvät vertailukelpoisina.
+- **Checkpointit** (`checkpoints: [[x1, y1, x2, y2]]`) ovat vapaita viivoja. Auton pitää koskettaa niitä listan järjestyksessä mistä suunnasta tahansa; muuten saa oikaista. Checkpointin ja maalin voi ylittää myös ilmassa, jolloin viiva on 40 pikseliä pidempi molemmista päistä. Tyhjä lista = oletus: enintään neljä, kierroksen jyrkimmissä mutkissa. Valmiit radat käyttävät yhä `gates`-portteja, jotta niiden ennätykset pysyvät vertailukelpoisina.
 - **Pyöreä hyppyri** (`domes: [[x, y, säde]]`) heittää auton tulosuuntaan, tuli se mistä suunnasta tahansa.
 - **Tulostaulu:** radan tunnus (`oma-…`) lasketaan radan sisällöstä. Saman linkin saaneet ajavat samalle taululle, nimen vaihto ei muuta mitään, ja muokattu rata aloittaa tyhjältä taululta. Jos radassa on virheitä, aikoja ei lähetetä.
 - **Tarkistus** (`LL.checkTrack`) etsii ajettavuutta haittaavat kohdat, ja jaettaessa testikuski ajaa kierroksen. Virheellistä rataa voi kokeilla mutta ei jakaa.

@@ -50,6 +50,29 @@ test('checkpointit kosketaan listan järjestyksessä mistä suunnasta tahansa', 
   assert.equal(go([a, b], [[1150, 410]]), 1); // ohi
 });
 
+test('checkpointin ja maalin saa hypätä yli millä tahansa radalla, myös vähän viivan pään ohi', () => {
+  for (const def of LL.TRACKS) {
+    const track = LL.buildTrack(def), open = { ...track, obstacles: [], jumps: [] };
+    track.gates.forEach((g, i) => {
+      const [x1, y1, x2, y2] = g.ends, width = Math.hypot(x2 - x1, y2 - y1), p = track.at(g.s);
+      const fly = (off, air) => { // off: matka viivan keskeltä
+        const x = (x1 + x2) / 2 + (x2 - x1) / width * off, y = (y1 + y2) / 2 + (y2 - y1) / width * off;
+        const race = LL.createRace(open, ['perus']), [car] = race.cars;
+        race.time = 1;
+        Object.assign(car, { x: x - p.tx * 30, y: y - p.ty * 30, angle: Math.atan2(p.ty, p.tx), vx: p.tx * 300, vy: p.ty * 300,
+          nextGate: i, passed: track.gates.length + i, lap: def.laps || 5, ...(air && { air: 0.5, leap: 0.5 }) });
+        for (let k = 0; k < 30; k++) LL.stepRace(race, [{ steer: 0, throttle: 0, brake: 0 }]);
+        return i ? car.passed === track.gates.length + i + 1 : car.finished;
+      };
+      for (const off of [0, width * 0.4, -width * 0.4, width / 2 + 25, -width / 2 - 25]) assert.ok(fly(off, true), `${def.name} ${i}: ${off}`);
+      const far = [x2 + (x2 - x1) / width * 80, y2 + (y2 - y1) / width * 80];
+      const inside = far[0] > 50 && far[0] < LL.WORLD_W - 50 && far[1] > LL.HUD_H + 50 && far[1] < LL.WORLD_H - 50;
+      if (inside) assert.ok(!fly(width / 2 + 80, true), `${def.name} ${i}: kaukaa ohi`); // ruudun reuna työntäisi takaisin
+      if (inside && !g.level) assert.ok(!fly(width / 2 + 25, false), `${def.name} ${i}: maassa ohi`);
+    });
+  }
+});
+
 test('yhden checkpointin rata: kierrokset, sijoitus ja oikaisuilmoitus toimivat', () => {
   const track = LL.buildTrack(LL.cleanTrack({ ...oval, checkpoints: [[590, 110, 690, 110]] }));
   assert.deepEqual(LL.checkTrack(track, true), []);

@@ -26,10 +26,15 @@
       spots: LL.ITEMS.spots.map((at) => ({ at, wait: 0, box: null })), entities: [], events: [], time: -COUNTDOWN, firstFinish: null, over: false };
   };
 
+  // Checkpointit ja maali kelpaavat myös ilmassa. Lentoa ei voi enää korjata, joten viiva on silloin
+  // molemmista päistä näin paljon pidempi.
+  const AIR_MARGIN = 40;
+
   // Koskettaako auto (ympyrä, säde 12) viivaa.
   function touches(car, [x1, y1, x2, y2]) {
     const dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy;
-    const t = len2 ? Math.max(0, Math.min(1, ((car.x - x1) * dx + (car.y - y1) * dy) / len2)) : 0;
+    const extra = car.air > 0 && len2 ? AIR_MARGIN / Math.sqrt(len2) : 0;
+    const t = len2 ? Math.max(-extra, Math.min(1 + extra, ((car.x - x1) * dx + (car.y - y1) * dy) / len2)) : 0;
     return Math.hypot(car.x - x1 - dx * t, car.y - y1 - dy * t) < 12;
   }
 
@@ -37,6 +42,7 @@
     const g = race.track.gates[car.nextGate];
     if (g.touch) { // checkpoint kelpaa mistä suunnasta tahansa, myös ilmassa ja sillalla
       if (!touches(car, g.ends)) return;
+      if (!car.notice) car.notice = { text: `CP ${car.nextGate}`, time: 0.7 };
       car.passed++;
       car.nextGate = (car.nextGate + 1) % race.track.gates.length;
       race.events.push({ type: 'checkpoint', car });
@@ -45,8 +51,9 @@
     const before = (car.px - g.x) * g.tx + (car.py - g.y) * g.ty;
     const after = (car.x - g.x) * g.tx + (car.y - g.y) * g.ty;
     const side = -(car.x - g.x) * g.ty + (car.y - g.y) * g.tx;
-    if (g.level !== car.level && !(car.leap > 0 && g.level === 0)) return; // sillan yli saa lentää
-    if (!(before < 0 && after >= 0 && side >= -g.left && side <= g.right)) return;
+    const extra = car.air > 0 ? AIR_MARGIN : 0;
+    if (g.level !== car.level && !extra) return; // sillan yli saa lentää
+    if (!(before < 0 && after >= 0 && side >= -g.left - extra && side <= g.right + extra)) return;
 
     car.passed++;
     if (car.nextGate === 0) {
