@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-for (const f of ['config', 'track', 'physics', 'weapons', 'race', 'controls']) require(`../games/liukas-luikas/${f}.js`);
+for (const f of ['config', 'track', 'physics', 'weapons', 'race', 'controls', 'trackfile', 'tracks']) require(`../games/liukas-luikas/${f}.js`);
 
 const tracks = LL.TRACKS.map(LL.buildTrack);
 const track = tracks[0];
@@ -137,6 +137,7 @@ test('hypyllä pääsee rengasvallin yli mutta ei puun', () => {
 });
 
 for (const tr of tracks) for (const [i, j] of tr.jumps.entries()) test(`${tr.def.name}: hyppyri ${i + 1} on radalla, ja siitä laskeutuu radalle`, () => {
+  if (j.round) { assert.equal(tr.surfaceAt(j.x, j.y), tr.def.road); return; } // suunta riippuu ajolinjasta
   assert.equal(tr.surfaceAt(j.x - j.tx * 20, j.y - j.ty * 20), tr.def.road);
   const v = LL.PHYSICS.topSpeed * LL.SURFACES[tr.def.road].speed, d = v * v * 0.0017;
   assert.equal(tr.surfaceAt(j.x + j.tx * d, j.y + j.ty * d), tr.def.road);
@@ -162,7 +163,7 @@ const alongOf = ({ car, b, t }) => (car.x - b.x) * t[0] + (car.y - b.y) * t[1];
 test('risteys tunnistetaan, ja vain siihen tulee silta', () => {
   assert.equal(eight.bridges.length, 1);
   assert.ok(eight.bridges[0].sin > 0.9);
-  for (const t of tracks) if (t !== eight) assert.equal(t.bridges.length, 0, t.def.name);
+  for (const t of tracks) if (t !== eight) assert.equal(t.bridges.length, (t.def.bridges || []).length, t.def.name);
   const flipped = LL.buildTrack({ ...eight.def, bridges: [[640, 380, 1]] });
   assert.ok(Math.abs(flipped.bridges[0].s - eight.bridges[0].s) > 500);
 });
@@ -282,16 +283,24 @@ for (const tr of tracks) {
     const race = run(LL.createRace(tr, ['perus']), (c) => bot(c, 70, 215, tr));
     assert.ok(race.cars[0].finished);
     assert.equal(race.cars[0].passed, tr.laps * tr.gates.length + 1);
-    assert.ok(race.cars[0].bestLap > LL.ITEMS.catchUpLife + 2);
+    assert.ok(race.cars[0].bestLap > LL.catchUpLife(tr) + 1);
     t.diagnostic(`${name}: kierros ${race.cars[0].bestLap.toFixed(1)} s, kisa ${race.cars[0].finishTime.toFixed(0)} s`);
   });
 }
 
-test('turnauksessa ajetaan jokainen rata kerran', () => {
-  assert.deepEqual(LL.seriesTracks(), LL.TRACKS.filter((t) => !t.trial));
-  LL.chosenTrack = LL.TRACKS[2];
-  assert.deepEqual(LL.seriesTracks(), [LL.TRACKS[2]]);
-  LL.chosenTrack = null;
+test('valmiiden kisojen radat ovat olemassa, ja arvonta antaa eri ratoja', () => {
+  for (const p of LL.PRESETS) {
+    const list = LL.presetTracks(p);
+    assert.equal(list.length, p.all ? LL.TRACKS.length : p.random || p.tracks.length, p.name);
+    assert.equal(new Set(list).size, list.length, p.name);
+  }
+  assert.equal(new Set(LL.TRACKS.map((d) => d.key || d.id)).size, LL.TRACKS.length);
+});
+
+test('valittu kierrosmäärä korvaa radan oman', () => {
+  const race = run(LL.createRace(track, ['perus'], null, { laps: 2 }), (c) => bot(c));
+  assert.equal(race.cars[0].passed, 2 * track.gates.length + 1);
+  assert.equal(LL.createRace(track, ['perus'], null, { laps: 0 }).laps, track.laps);
 });
 
 test('autot eivät liiku ennen lähtöä', () => {

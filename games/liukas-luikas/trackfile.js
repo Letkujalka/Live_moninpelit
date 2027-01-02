@@ -22,7 +22,7 @@
   // Palauttaa siistin kopion tai null, jos rata ei ole kelvollinen.
   LL.cleanTrack = function (raw) {
     if (!raw || typeof raw !== 'object') return null;
-    const def = { id: 'oma', custom: true, trial: true, name: LL.cleanTrackName(raw.name || '') };
+    const def = { id: 'oma', custom: true, name: LL.cleanTrackName(raw.name || '') };
     def.ground = LIMITS.grounds.includes(raw.ground) ? raw.ground : 'grass';
     def.road = LIMITS.roads.includes(raw.road) ? raw.road : 'asphalt';
     def.kerbs = def.road === 'asphalt';

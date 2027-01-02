@@ -3,24 +3,27 @@
   'use strict';
   const built = new WeakMap(); // rata lasketaan vasta, kun sitä tarvitaan
   function getTrack(raceIndex) {
-    const def = LL.seriesTracks()[raceIndex];
+    const def = LL.series.tracks[raceIndex];
     if (!built.has(def)) built.set(def, LL.buildTrack(def));
     return built.get(def);
   }
   const input = GameInput.create({ maxPlayers: 4 });
   const tuning = LL.createTuningPanel(); // ennen piirtoa: lataa tallennetut säädöt
   const renderer = LL.createRenderer(document.getElementById('game'));
-  renderer.setTrack(getTrack(0));
   const ui = LL.createUI(renderer, input.keyboards);
   const keyPanel = LL.createKeyPanel(input);
   const audio = LL.createAudio();
   const links = document.getElementById('links');
+  let screen = 'menu'; // menu (mitä ajetaan) -> lobby (pelaajat ja autot) -> race -> results -> garage
   const online = LL.createOnline();
   const store = LL.createTrackStore();
   const board = LL.createBoard(online, store);
-  const editor = LL.createEditor(store, { play: (def) => { LL.chosenTrack = def; toLobby(); },
+  const editor = LL.createEditor(store, { play: (def) => { menu.choose(def); toLobby(); },
     send: online.sendTrack, author: () => online.names.find(Boolean) || '' });
-  const gallery = LL.createGallery(online, (def) => { if (screen === 'lobby') { LL.chosenTrack = def; linkMessage = ''; toLobby(); } });
+  const gallery = LL.createGallery(online, (def) => { if (inLobby()) { menu.choose(def); linkMessage = ''; toLobby(); } });
+  const menu = LL.createMenu(store, { done: () => toLobby(), move: () => audio.tone(620, 0.04, 0.08) });
+  renderer.setTrack(getTrack(0));
+  const inLobby = () => screen === 'lobby' || screen === 'menu';
   let linkMessage = '';
   // Jaettu rata tallentuu omiin ratoihin ja valitaan aulassa.
   function openLink() {
@@ -29,26 +32,26 @@
     const def = LL.trackFromLink(location.hash);
     if (def === false) return;
     history.replaceState(null, '', location.pathname + location.search);
-    if (def) LL.chosenTrack = store.add(def).def;
     linkMessage = def ? `Rata "${def.name}" lisättiin omiin ratoihin.` : 'Linkin rata on rikki. Pyydä linkki uudestaan.';
-    if (screen === 'lobby') renderer.setTrack(getTrack(0));
+    if (def) menu.choose(store.add(def).def);
+    if (inLobby()) toLobby();
   }
 
   // Taulukon koeajolinkki: avaa radan myös ennen hyväksyntää, mutta ei tallenna sitä.
   async function openFromGallery(id) {
     history.replaceState(null, '', location.pathname + location.search);
     linkMessage = 'Haetaan rataa galleriasta…';
+    if (inLobby()) toLobby();
     let def = null;
     try { [def] = LL.galleryTracks(await online.gallery(id)); } catch (e) { /* ei yhteyttä */ }
     linkMessage = def ? '' : 'Rataa ei löytynyt galleriasta, tai siihen ei saatu yhteyttä.';
-    if (def && screen === 'lobby') { LL.chosenTrack = def; renderer.setTrack(getTrack(0)); }
+    if (def && inLobby()) { menu.choose(def); toLobby(); }
   }
 
-  let screen = 'lobby', paused = false, items = true;
+  let paused = false;
   let players = []; // { device, colorIndex, carType, ready, points }
   let race = null, raceNo = 0, rows = [];
   let cleanTuning = true, boardStatus = ''; // tulostaulu
-  let trackDir = 0; // ratavalinnan suunta edellisessä ruudussa
   let startIn = null, resultAge = 0, accumulator = 0, last = performance.now();
 
   // Valikoissa kelpaa mikä tahansa laite, myös sellainen, jolla ei pelata.
@@ -60,12 +63,17 @@
     renderer.setTrack(getTrack(0));
   }
 
+  function toMenu() {
+    toLobby();
+    screen = 'menu'; linkMessage = '';
+  }
+
   function startRace() {
     const track = getTrack(raceNo);
     raceNo++;
     // Turnauksen johtaja lähtee viimeisenä, niin kisat pysyvät tasaisina.
     const grid = players.map((_, i) => i).sort((a, b) => players[a].points - players[b].points);
-    race = LL.createRace(track, players.map((p) => p.carType), grid, { items });
+    race = LL.createRace(track, players.map((p) => p.carType), grid, { items: menu.items(), laps: LL.series.laps });
     race.cars.forEach((car, i) => { car.colorIndex = players[i].colorIndex; });
     renderer.setTrack(track);
     accumulator = 0;
@@ -110,23 +118,8 @@
     countdown(dt, 1);
   }
 
-  // Ylös ja alas selaavat: turnaus, sitten jokainen rata yksittäin.
-  function chooseTrack() {
-    const y = players.reduce((v, p) => v || (!p.ready && Math.abs(p.device.state.y) > 0.5 ? Math.sign(p.device.state.y) : 0), 0);
-    if (y && !trackDir) {
-      const list = [null, ...LL.TRACKS, ...store.defs()];
-      if (LL.chosenTrack && LL.chosenTrack.gallery) list.push(LL.chosenTrack);
-      linkMessage = '';
-      LL.chosenTrack = list[(list.indexOf(LL.chosenTrack) + y + list.length) % list.length];
-      renderer.setTrack(getTrack(0));
-      audio.tone(620, 0.05, 0.1);
-    }
-    trackDir = y;
-  }
-
   function updateLobby(dt) {
-    chooseTrack();
-    if (anyPressed('start')) items = !items;
+    if (anyPressed('start')) { toMenu(); return; }
     for (const p of [...players]) {
       const { device } = p;
       if (!device.connected || (device.pressed.b && !p.ready)) {
@@ -193,10 +186,10 @@
     boardStatus = '';
     if (!online.enabled) return;
     const { def } = race.track;
-    if (def.custom && LL.checkTrack(race.track).some((p) => p.error)) { boardStatus = 'Radassa on korjattavaa (Rataeditori), joten aikoja ei lähetetty.'; return; }
+    if (!def.gates && LL.checkTrack(race.track).some((p) => p.error)) { boardStatus = 'Radassa on korjattavaa (Rataeditori), joten aikoja ei lähetetty.'; return; }
     if (!cleanTuning) { boardStatus = 'Säätöjä on muutettu (T), joten aikoja ei lähetetty tulostaululle.'; return; }
     const times = rows.filter((r) => r.car.bestLap !== null && online.names[r.player.colorIndex])
-      .map((r) => ({ track: def.id, ...(def.custom && { trackName: def.name }), car: r.car.type, name: online.names[r.player.colorIndex],
+      .map((r) => ({ track: def.id, ...(/^oma-/.test(def.id) && { trackName: def.name }), car: r.car.type, name: online.names[r.player.colorIndex],
         time: Math.round(r.car.bestLap * 1000) / 1000 }));
     if (!times.length) { boardStatus = 'Anna nimi aulassa (L), niin aikasi pääsee tulostaululle.'; return; }
     const sentFrom = race;
@@ -212,7 +205,7 @@
     resultAge += dt;
     // Viive, ettei kaasunapin (X) näpyttely ohita tuloksia.
     if (resultAge < 2 || !anyPressed('a')) return;
-    if (raceNo >= LL.seriesTracks().length) toLobby();
+    if (raceNo >= LL.series.tracks.length) toLobby();
     else toGarage();
   }
 
@@ -222,7 +215,8 @@
     last = now;
     input.poll();
     if (editor.isOpen()) { requestAnimationFrame(frame); return; }
-    if (screen === 'lobby') updateLobby(dt);
+    if (screen === 'menu') menu.update([...input.devices.values()]);
+    else if (screen === 'lobby') updateLobby(dt);
     else if (screen === 'garage') updateGarage(dt);
     else if (screen === 'race') updateRace(dt);
     else updateResults(dt);
@@ -231,14 +225,15 @@
     renderer.frame(() => {
       for (const p of players) p.name = online.names[p.colorIndex];
       renderer.drawWorld(race, paused ? 1 : accumulator / LL.DT);
-      if (screen === 'lobby') ui.lobby(players, startIn, items, null, linkMessage);
-      else if (screen === 'garage') ui.lobby(players, startIn, items, LL.seriesTracks()[raceNo].name);
+      if (screen === 'lobby') ui.lobby(players, startIn, menu.items(), null, linkMessage);
+      else if (screen === 'garage') ui.lobby(players, startIn, menu.items(), LL.series.tracks[raceNo].name);
       else if (screen === 'race') {
         ui.race(race, players);
         if (paused) ui.paused(players);
-      } else ui.results(rows, players, raceNo, resultAge >= 2, boardStatus);
+      } else if (screen === 'results') ui.results(rows, players, raceNo, resultAge >= 2, boardStatus);
     });
-    links.hidden = screen !== 'lobby'; // linkit vain aulassa
+    menu.show(screen === 'menu');
+    links.hidden = !inLobby(); // linkit vain ennen kisaa
     requestAnimationFrame(frame);
   }
 
@@ -254,10 +249,10 @@
   document.getElementById('open-editor').addEventListener('click', (e) => {
     e.target.blur();
     for (const p of players) p.ready = false; // kisa ei ala editorin aikana
-    editor.toggle(LL.chosenTrack);
+    editor.toggle(LL.series.tracks.find((t) => t.custom && !t.gallery));
   });
   document.querySelector('#editor [data-id=close]').addEventListener('click', () => {
-    if (LL.chosenTrack && LL.chosenTrack.custom && !LL.chosenTrack.gallery && !store.defs().includes(LL.chosenTrack)) LL.chosenTrack = null;
+    menu.refresh();
     renderer.setTrack(getTrack(0));
   });
   addEventListener('hashchange', openLink);

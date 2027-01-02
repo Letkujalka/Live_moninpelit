@@ -28,7 +28,7 @@
         const p = players[car.index], x = 8 + i * 318;
         ctx.fillStyle = color(p).main; ctx.fillRect(x, 6, 28, 28);
         text(String(i + 1), x + 14, 21, 20, '#101014', 'center', 900);
-        text(car.finished ? 'MAALI' : `${Math.max(1, car.lap)}/${race.track.laps}`, x + 38, 21, 18);
+        text(car.finished ? 'MAALI' : `${Math.max(1, car.lap)}/${race.laps}`, x + 38, 21, 18);
         text(`viime ${seconds(car.lastLap)}`, x + 112, 13, 12, DIM);
         text(`paras ${seconds(car.bestLap)}`, x + 112, 28, 12, DIM);
         if (car.weapon) {
@@ -64,7 +64,7 @@
         const lit = Math.min(3, Math.floor(race.time + 4));
         panel(CX - 260, 135, 520, 205, '#333');
         big(race.track.def.name.toUpperCase(), 180, 60, ACCENT);
-        text(`${race.track.laps} kierrosta`, CX, 230, 20, '#fff', 'center');
+        text(`${race.laps} ${race.laps === 1 ? 'kierros' : 'kierrosta'}`, CX, 230, 20, '#fff', 'center');
         for (let i = 0; i < 3; i++) {
           ctx.fillStyle = i < lit ? '#ff3b30' : '#3a1a1a';
           ctx.beginPath(); ctx.arc(CX - 70 + i * 70, 292, 25, 0, 7); ctx.fill();
@@ -89,6 +89,19 @@
       });
     }
 
+    function seriesText() {
+      const { tracks } = LL.series;
+      const names = tracks.slice(0, 5).map((t) => t.name).join(', ') + (tracks.length > 5 ? ` ja ${tracks.length - 5} muuta` : '');
+      const [only] = tracks;
+      if (tracks.length > 1) return `${tracks.length} radan turnaus: ${names}`;
+      const from = only.gallery ? (only.author ? ` (tekijä ${only.author})` : ' (galleria)') : only.custom ? ' (oma)' : '';
+      return `Rata: ${only.name}${from}`;
+    }
+    const lapsText = () => {
+      const laps = LL.series.tracks.length > 1 ? LL.series.laps : LL.trackLaps(LL.series.tracks[0]);
+      return laps ? `${laps} ${laps === 1 ? 'kierros' : 'kierrosta'}` : 'kierrokset radan mukaan';
+    };
+
     // next = seuraavan radan nimi, kun autoa vaihdetaan turnauksen ratojen välissä
     function lobby(players, startIn, items, next, message) {
       dim(0.72);
@@ -96,11 +109,9 @@
         big(next.toUpperCase(), 105, 72, ACCENT);
         text('Seuraava rata. Vaihda autoa vasemmalla ja oikealla.', CX, 170, 20, '#fff', 'center');
       } else {
-      big('LIUKAS&LUIKAS', 105, 84, ACCENT);
-      const list = LL.seriesTracks();
-      text(message ? message : LL.chosenTrack ? `Rata: ${LL.chosenTrack.name}${LL.chosenTrack.gallery ? (LL.chosenTrack.author ? ` (tekijä ${LL.chosenTrack.author})` : ' (galleria)') : LL.chosenTrack.custom ? ' (oma)' : ''}` : `${list.length} radan turnaus: ${list.map((t) => t.name).join(', ')}`, CX, 165, 18,
-        LL.chosenTrack ? ACCENT : DIM, 'center');
-      text(`Aseet ${items ? 'PÄÄLLÄ' : 'POIS'} (vaihda: Options, ${both('start')})`, CX, 193, 17, items ? ACCENT : DIM, 'center');
+  big('LIUKAS&LUIKAS', 95, 76, ACCENT);
+        text(message || seriesText(), CX, 153, 18, ACCENT, 'center');
+        text(`${lapsText()} · aseet ${items ? 'päällä' : 'pois'} · vaihda kisaa: Options, ${both('start')}`, CX, 185, 17, '#fff', 'center');
       }
       for (let i = 0; i < 4; i++) {
         const p = players[i], x = 60 + i * 295, y = 215;
@@ -126,7 +137,7 @@
       }
       if (startIn !== null) big(`Lähtö ${Math.ceil(startIn)}`, 510, 44, '#5dfc6a');
       else text(next ? `Valmis: X, ${both('a')}   Peru: ympyrä, ${both('b')}`
-        : `Peli alkaa, kun kaikki ovat valmiita. Auto: vasen/oikea. Rata: ylös/alas. Poistu: ympyrä, ${both('b')}`, CX, 510, 17, DIM, 'center');
+        : `Peli alkaa, kun kaikki ovat valmiita. Auto: vasen/oikea. Poistu: ympyrä, ${both('b')}`, CX, 510, 17, DIM, 'center');
       [['Ohjain', 'R2 / X', 'L2 / neliö', 'ympyrä / R1', 'L1 / kolmio'],
         ...keyboards.map((k, i) => [i ? 'Näpp. 2' : 'Näpp. 1', k.names.up, k.names.down, k.names.c, k.names.d])].forEach(([name, gas, brake, hand, weapon], i) => {
         const y = 565 + i * 27;
@@ -145,18 +156,18 @@
         text(`Ohjain irti: ${lost.map(nameOf).join(', ')}. Kytke ja paina nappia.`, CX, 345, 22, '#ff9d5c', 'center');
       }
       text(`Jatka: Options, ${both('start')}`, CX, 400, 20, '#fff', 'center');
-      text(`Lopeta turnaus: ympyrä, ${both('b')}`, CX, 432, 20, DIM, 'center');
+      text(`Lopeta kisa: ympyrä, ${both('b')}`, CX, 432, 20, DIM, 'center');
     }
 
     function results(rows, players, raceNo, canContinue, boardStatus) {
-      const count = LL.seriesTracks().length, last = raceNo >= count;
+      const count = LL.series.tracks.length, last = raceNo >= count;
       dim(0.78);
       const table = [...players].sort((a, b) => b.points - a.points);
       if (last) {
         const winners = table.filter((p) => p.points === table[0].points);
         big(winners.length > 1 ? 'TASAPELI!' : `${nameOf(winners[0]).toUpperCase()} VOITTI${count > 1 ? ' TURNAUKSEN' : ''}!`, 90, 52,
           winners.length > 1 ? ACCENT : color(winners[0]).main);
-      } else big(`${LL.seriesTracks()[raceNo - 1].name.toUpperCase()} ${raceNo}/${count}`, 90, 56, ACCENT);
+      } else big(`${LL.series.tracks[raceNo - 1].name.toUpperCase()} ${raceNo}/${count}`, 90, 56, ACCENT);
       panel(70, 160, 690, 350, '#444455');
       text('Kisan tulos', 95, 190, 20, DIM);
       text('aika', 470, 190, 15, DIM, 'right'); text('paras kierros', 630, 190, 15, DIM, 'right'); text('pisteet', 735, 190, 15, DIM, 'right');
@@ -178,7 +189,7 @@
         text(String(p.points), 1185, y, 28, '#fff', 'right');
       });
       if (boardStatus) text(boardStatus, CX, 540, 17, DIM, 'center');
-      if (canContinue) text(`${last ? 'Takaisin aulaan' : `Seuraavaksi ${LL.seriesTracks()[raceNo].name}`}: X, ${both('a')}`, CX, 575, 24, '#fff', 'center');
+      if (canContinue) text(`${last ? 'Takaisin aulaan' : `Seuraavaksi ${LL.series.tracks[raceNo].name}`}: X, ${both('a')}`, CX, 575, 24, '#fff', 'center');
     }
 
     return { race, hud, lobby, paused, results };

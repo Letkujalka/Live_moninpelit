@@ -12,7 +12,7 @@
 
   // id: pysyvä tunnus tulostaululle, sama kuin taulukon Radat-välilehdellä.
   // ground, road: LL.SURFACES-avaimet. sand on radan ulkopuolella, ice myös radan päällä.
-  // pits: kuin sand, mutta myös ajoradan päällä. trial: ei mukana turnauksessa.
+  // pits: kuin sand, mutta myös ajoradan päällä.
   // domes: pyöreät hyppyrit [x, y, säde], joista hyppää tulosuuntaan.
   // jumps: hyppyrit [x, y, leveys], suunta tulee radasta. Ilman leveyttä koko radan levyinen.
   // Kun rata risteää itsensä kanssa, risteykseen tulee silta. bridges: [x, y, kerta], kumpi
@@ -113,8 +113,7 @@
     },
     {
       id: 'hyppy',
-      name: 'Hyppyrirata', // kokeilurata: hyppyrit ja niiden takana hiekkakuopat
-      trial: true,
+      name: 'Hyppyrirata', // hyppyrit ja niiden takana hiekkakuopat
       ground: 'desert', road: 'gravel',
       width: 100,
       gates: 14,
@@ -135,8 +134,7 @@
     },
     {
       id: 'kahdeksikko',
-      name: 'Kahdeksikko', // kokeilurata: silta, jonka voi alittaa tai ylittää hyppäämällä
-      trial: true,
+      name: 'Kahdeksikko', // silta, jonka voi alittaa tai ylittää hyppäämällä
       ground: 'grass', road: 'asphalt',
       width: 90,
       gates: 14,
@@ -232,6 +230,7 @@
   // Oletuscheckpointit omille radoille: kierroksen neljännesten jyrkimmät mutkat.
   function autoCheckpoints(pts, length, half, bridges) {
     const n = pts.length, reach = Math.round(60 / STEP), out = half + 25, lines = [];
+    let last = 0;
     for (let part = 0; part < 4; part++) {
       let best = null, sharp = -1;
       for (let i = Math.floor((part * n) / 4); i < ((part + 1) * n) / 4; i++) {
@@ -240,6 +239,9 @@
         const turn = 1 - (a.tx * b.tx + a.ty * b.ty);
         if (turn > sharp) { sharp = turn; best = p; }
       }
+      // Neljännesten rajalla sama mutka voisi tulla kahdesti.
+      if (best && lines.length && best.s - last < 150) continue;
+      if (best) last = best.s;
       if (best) lines.push([best.x + best.ty * out, best.y - best.tx * out, best.x - best.ty * out, best.y + best.tx * out].map(Math.round));
     }
     return lines;

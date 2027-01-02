@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-for (const f of ['config', 'track', 'physics', 'weapons', 'race', 'trackfile']) require(`../games/liukas-luikas/${f}.js`);
+for (const f of ['config', 'track', 'physics', 'weapons', 'race', 'trackfile', 'tracks']) require(`../games/liukas-luikas/${f}.js`);
 
 const oval = { name: 'Soikea', ground: 'grass', road: 'asphalt', width: 94, laps: 3,
   line: [[640, 640], [980, 630], [1150, 500], [1150, 260], [980, 120], [640, 110], [300, 120], [130, 260], [130, 500], [300, 630]] };

@@ -103,10 +103,18 @@
 
   LL.RACE = {
     laps: 5, // radalla voi olla oma kierrosmäärä (LL.TRACKS: laps)
-    racesPerSeries: 4, // radat ajetaan LL.TRACKS-järjestyksessä, trial-radat vain erikseen valittuina
     points: [10, 7, 4, 2],
     finishTimeout: 20, // s ensimmäisen maaliintulosta
   };
+
+  // Aloitusnäkymän valmiit kisat. tracks: ratojen key- tai id-tunnukset, random: näin monta arvottua, all: kaikki.
+  LL.PRESETS = [
+    { name: 'Pikaturnaus', info: '4 perusrataa', tracks: ['koti', 'aavikko', 'talvi', 'metsa'] },
+    { name: 'Hypyt ja sillat', info: '5 rataa', tracks: ['hyppy', 'kahdeksikko', 'kumpu', 'solmu', 'kiito'] },
+    { name: 'Lumi ja sora', info: '4 liukasta rataa', tracks: ['talvi', 'metsa', 'jarvi', 'sorakuoppa'] },
+    { name: 'Arvottu turnaus', info: '4 rataa, paina uudestaan: uusi arvonta', random: 4 },
+    { name: 'Kaikki radat', info: 'pitkä turnaus', all: true },
+  ];
 
   // Tulostaulu (docs/tulostaulu.md). Tyhjä url = pois käytöstä.
   // Kasvata rules-numeroa, kun ajotuntuma, autot tai radat muuttuvat niin,

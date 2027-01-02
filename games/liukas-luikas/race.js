@@ -7,7 +7,7 @@
   const IDLE = { steer: 0, throttle: 0, brake: 0, handbrake: false, weapon: false };
   const FINISHED = { steer: 0, throttle: 0, brake: 0.4, handbrake: false, weapon: false };
 
-  // options: { items: aselaatikot päällä, random: satunnaisluvut testejä varten }
+  // options: { laps: kierrokset radan oman määrän sijaan, items: aselaatikot päällä, random: satunnaisluvut testejä varten }
   // carTypes: auton tyyppi pelaajittain. gridOrder: pelaajat lähtöruutujen järjestyksessä.
   LL.createRace = function (track, carTypes, gridOrder, options) {
     const opts = options || {};
@@ -22,7 +22,7 @@
       }));
     cars.forEach((c) => { c.dist = -(34 + order.indexOf(c.index) * 34); });
     // events: edellisen tyhjennyksen jälkeiset tapahtumat äänille ja tehosteille
-    return { track, cars, items: !!opts.items, random: opts.random || Math.random, boxes: [], catchUpIn: 3,
+    return { track, cars, items: !!opts.items, laps: opts.laps || track.laps, random: opts.random || Math.random, boxes: [], catchUpIn: 3,
       spots: LL.ITEMS.spots.map((at) => ({ at, wait: 0, box: null })), entities: [], events: [], time: -COUNTDOWN, firstFinish: null, over: false };
   };
 
@@ -55,7 +55,7 @@
         if (car.bestLap === null || car.lastLap < car.bestLap) car.bestLap = car.lastLap;
       }
       car.lapStart = race.time;
-      if (car.lap === race.track.laps) {
+      if (car.lap === race.laps) {
         car.finished = true;
         car.weapon = null;
         car.finishTime = race.time;
@@ -163,14 +163,17 @@
       (race.firstFinish !== null && race.time - race.firstFinish >= LL.RACE.finishTimeout);
   };
 
-  // Turnauksen radat järjestyksessä; lista alkaa alusta, jos kisoja on enemmän kuin ratoja.
-  // LL.chosenTrack: aulassa valittu yksittäinen rata, null = turnaus.
-  LL.chosenTrack = null;
-  LL.seriesTracks = () => {
-    if (LL.chosenTrack) return [LL.chosenTrack];
-    const list = LL.TRACKS.filter((t) => !t.trial);
-    return Array.from({ length: LL.RACE.racesPerSeries }, (_, i) => list[i % list.length]);
+  // Aulassa valittu kisa: radat ajojärjestyksessä ja kierrosmäärä (0 = radan oma).
+  LL.series = { tracks: [], laps: 0 };
+  LL.presetTracks = function (preset, random) {
+    if (preset.all) return [...LL.TRACKS];
+    if (!preset.random) return preset.tracks.map((k) => LL.TRACKS.find((t) => (t.key || t.id) === k)).filter(Boolean);
+    const pool = [...LL.TRACKS];
+    return Array.from({ length: Math.min(preset.random, pool.length) }, () => pool.splice(Math.floor((random || Math.random)() * pool.length), 1)[0]);
   };
+  LL.trackLaps = (def) => LL.series.laps || def.laps || LL.RACE.laps;
+  const SURFACE_NAMES = { grass: 'nurmi', desert: 'aavikko', snow: 'lumi', asphalt: 'asfaltti', gravel: 'sora' };
+  LL.trackInfo = (def) => `${SURFACE_NAMES[def.ground]}, ${SURFACE_NAMES[def.road]}`;
 
   // Lisää kisan pisteet pelaajille ja palauttaa tulosrivit sijoitusjärjestyksessä.
   LL.awardPoints = function (race, players) {

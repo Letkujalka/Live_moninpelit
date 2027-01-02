@@ -23,7 +23,7 @@ Pelit päättävät itse, mitä napit tekevät.
 
 ## Pelit
 
-**Liukas&Luikas**: luisuva ajopeli 1–4 pelaajalle, neljän radan turnaus ja kuusi erilaista autoa.
+**Liukas&Luikas**: luisuva ajopeli 1–4 pelaajalle, 12 rataa, kuusi erilaista autoa, valmiita turnauksia ja oma rataeditori.
 
 | | Nuolet | WASD | PS4/PS5 |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Pelit päättävät itse, mitä napit tekevät.
 | Ase | välilyönti | E | L1 tai kolmio |
 | Tauko | askelpalautin | sarkain | Options |
 
-Aseet kerätään laatikoista: kanuuna, konekivääri, limapommi, öljyläikkä, turbo ja puskurit. Auton päällä näkyy, mikä ase on käytössä. Aulassa tauko-nappi kytkee aseet päälle tai pois.
+Aseet kerätään laatikoista: kanuuna, konekivääri, limapommi, öljyläikkä, turbo ja puskurit. Auton päällä näkyy, mikä ase on käytössä. Aseet voi kytkeä pois kisan valinnassa.
 
 Näppäimistön näppäimet voi vaihtaa: paina pelissä N.
 

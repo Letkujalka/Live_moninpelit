@@ -5,8 +5,8 @@ Ylhäältä kuvattu luisuva ajopeli. Esikuva: Slicks 'n Slide.
 ## Päätökset
 
 - Koko rata yhdellä ruudulla
-- Aseet kerätään radalta. Aulassa ne voi kytkeä pois
-- Oletuksena neljän radan turnaus, pisteet 10/7/4/2, turnauksen johtaja lähtee viimeisenä
+- Aseet kerätään radalta. Ne voi kytkeä pois kisan valinnassa
+- Aloitusnäkymässä valitaan valmis kisa tai omat radat, kierrokset ja aseet; oletuksena neljän radan turnaus, pisteet 10/7/4/2, turnauksen johtaja lähtee viimeisenä
 - Ei tekoälyautoja
 - Pikselihenkinen ulkoasu, joka on terävä 2K- ja 4K-näytöillä
 - Tärkeintä on tuntuma: sopivasti luisua, ja oikein ajoitettuna auto etenee sulavasti.
@@ -48,10 +48,20 @@ Säätimet ovat T-paneelissa nimellä *Vire*. Arvo *Vire: voima* 0 poistaa mekan
 | Aavikkorata | asfaltti, aavikko | 5 | leveä ja nopea |
 | Talvirata | asfaltti, lumi, jäälaikkuja | 4 | pitkä serpentiini, jää on hyvin liukas |
 | Metsärata | soratie, nurmi | 4 | kapea ja mutkikas, pito heikompi |
-| Hyppyrirata | soratie, aavikko | 5 | kokeilurata: kolme hyppyriä, joista kahden takana hiekkakuoppa; ei turnauksessa |
-| Kahdeksikko | asfaltti, nurmi | 5 | kokeilurata: rata risteää sillalla, hyppyristä pääsee sillan yli; ei turnauksessa |
+| Hyppyrirata | soratie, aavikko | 5 | kolme hyppyriä, joista kahden takana hiekkakuoppa |
+| Kahdeksikko | asfaltti, nurmi | 5 | rata risteää sillalla, hyppyristä pääsee sillan yli |
+| Kumpupelto | soratie, nurmi | 5 | leveä, pyöreitä hyppyreitä |
+| Järvenjää | asfaltti, lumi, jäätä | 4 | leveitä kaaria jäällä |
+| Kaksoissolmu | asfaltti, aavikko | 4 | kapea, kaksi siltaa |
+| Sorakuoppa | soratie, aavikko | 4 | neulansilmiä ja kuoppia |
+| Mikrorata | asfaltti, nurmi | 8 | lyhyt ja tiukka |
+| Kiitotie | asfaltti, nurmi | 5 | pitkät suorat ja pitkät hypyt |
 
-Aulassa ylös ja alas valitsevat turnauksen tai yhden radan.
+Kuusi ensimmäistä ovat `track.js`:ssä ja loput `tracks.js`:ssä rataeditorin muodossa. Valmiit kisat ovat
+`LL.PRESETS`-listassa (`config.js`).
+
+**Oletusradan vaihto:** kopioi rata editorissa, muokkaa ja ota jakolinkki. Linkin koodi puretaan `LL.decodeTrack`illa
+ja tallennetaan `tracks.js`:ään. Tulostaulun tunnus vaihtuu sisällön mukana, joten taulu alkaa tyhjästä.
 
 ## Hyppyrit
 
@@ -125,13 +135,13 @@ etumatkaa on yli 60 pikseliä eli reilut kaksi autonmittaa.
 
 - **Auto:** uusi rivi `LL.CARS`-listaan (`config.js`) ja kori `BODIES`-listaan (`render.js`). `tune` on kertoimia perusarvoille. Auto tulee valikkoon itsestään, ja aulan pylväät lasketaan arvoista.
 - **Ase:** arvot ja kuvake `LL.WEAPONS`-listaan (`config.js`), käyttäytyminen `fire`-listaan ja ulkonäkö `mounts`-listaan (`weapons.js`). Ammukset, lammikot ja muut kappaleet ovat `race.entities`-listassa.
-- **Rata:** uusi kohta `LL.TRACKS`-listaan (`track.js`): alustat, leveys, keskilinjan pisteet, hiekat, jäät, hyppyrit (`jumps`), sillat (`bridges`), kuopat (`pits`), vallit ja puut. `npm test` tarkistaa jokaisen radan: se mahtuu ruudulle, ei mene itsensä päälle, esteet eivät ole tiellä ja kuski pääsee maaliin. Turnauksen pituus on `LL.RACE.racesPerSeries`.
+- **Rata:** uusi kohta `LL.TRACKS`-listaan (`track.js`): alustat, leveys, keskilinjan pisteet, hiekat, jäät, hyppyrit (`jumps`), sillat (`bridges`), kuopat (`pits`), vallit ja puut. `npm test` tarkistaa jokaisen radan: se mahtuu ruudulle, ei mene itsensä päälle, esteet eivät ole tiellä ja kuski pääsee maaliin.
 - **Alusta:** arvot `LL.SURFACES`-listaan (`config.js`) ja väri `GROUND`-listaan (`render.js`).
 
 ## Tiedostot
 
 `config.js` arvot · `track.js` rata · `physics.js` auto ja törmäykset · `weapons.js` aseet ja laatikot · `race.js` kisan kulku ·
-`controls.js` napit · `keys.js` näppäinten vaihto · `render.js` piirto · `ui.js` ruudut · `audio.js` äänet · `tuning.js` säätöpaneeli · `online.js` yhteys tulostauluun · `board.js` tulostaulu ja nimet · `trackfile.js` omat radat, jakokoodi ja tarkistus · `editor.js` rataeditori · `gallery.js` kenttägalleria · `main.js` pelin runko
+`controls.js` napit · `keys.js` näppäinten vaihto · `render.js` piirto · `ui.js` ruudut · `audio.js` äänet · `tuning.js` säätöpaneeli · `online.js` yhteys tulostauluun · `board.js` tulostaulu ja nimet · `trackfile.js` omat radat, jakokoodi ja tarkistus · `editor.js` rataeditori · `gallery.js` kenttägalleria · `tracks.js` lisää valmiita ratoja · `menu.js` aloitusnäkymä · `main.js` pelin runko
 
 `config`, `track`, `physics`, `weapons`, `race` ja `controls` eivät tarvitse selainta, joten ne testataan Nodella.
 
@@ -139,4 +149,4 @@ etumatkaa on yli 60 pikseliä eli reilut kaksi autonmittaa.
 
 1. Tuntuman hiominen oikeiden pelaajien kanssa
 2. Aseiden tasapaino ja kärjen tyhjien laatikoiden prosentti
-3. Myöhemmin: ratageneraattori (rata on jo pelkkää dataa, ja testien tarkistukset kelpaavat hylkäämään huonot radat), kausi ja virittely, tekoälyautot, jaettu ruutu isoille radoille
+3. Myöhemmin: kausi ja virittely, tekoälyautot, jaettu ruutu isoille radoille

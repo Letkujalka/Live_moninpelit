@@ -13,6 +13,27 @@
   #links[hidden] { display: none; }
   #links a, #links button { color: #ffd23f; background: none; border: 0; padding: 0; margin-right: 22px; font: inherit;
     text-decoration: underline; cursor: pointer; }
+  #menu { position: fixed; inset: 0; display: flex; flex-direction: column; box-sizing: border-box; padding: 44px 4vw 14px;
+    background: #0b0b0ee8; color: #eee; font: clamp(14px, 1.05vw, 24px)/1.3 ui-monospace, Consolas, monospace; }
+  #menu[hidden] { display: none; }
+  #menu h1 { margin: 0; text-align: center; color: #ffd23f; font-size: 2.6em; font-weight: 900; line-height: 1.1; }
+  #menu .steps { margin: 4px 0 0; text-align: center; color: #b9b9c8; } #menu .steps strong { color: #fff; }
+  #menu h2 { margin: 12px 0 6px; color: #ffd23f; font-size: 1.1em; } #menu h2 small { color: #b9b9c8; font-weight: normal; margin-left: 1em; }
+  #menu button { font: inherit; color: #fff; background: #20202c; border: 3px solid #444455; padding: 6px 10px; cursor: pointer; text-align: left; }
+  #menu button.on { border-color: #ffd23f; background: #3a3318; }
+  #menu button:focus { outline: 4px solid #fff; outline-offset: 1px; }
+  #menu button:disabled { opacity: .35; cursor: default; }
+  #menu button strong, #menu button small { display: block; } #menu button small { color: #b9b9c8; font-size: .8em; }
+  #menu .presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  #menu .grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px;
+    align-content: start; padding: 6px; margin: 0 -6px; }
+  #menu .grid button { position: relative; padding: 4px 6px 6px; }
+  #menu .grid canvas { width: 100%; height: auto; }
+  #menu .grid b { position: absolute; top: 8px; left: 10px; min-width: 1.5em; line-height: 1.5; text-align: center; background: #ffd23f; color: #000; }
+  #menu .grid b:empty { display: none; }
+  #menu .bar { display: flex; align-items: center; gap: 2em; margin-top: 12px; }
+  #menu output { display: inline-block; min-width: 6.2em; text-align: center; color: #ffd23f; }
+  #menu .main { margin-left: auto; background: #ffd23f; color: #000; border-color: #ffd23f; font-weight: 700; font-size: 1.2em; padding: 10px 18px; }
   #board { width: 620px; max-height: 94vh; overflow-y: auto; box-sizing: border-box; }
   #board .names { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
   #board .names input { display: block; width: 100%; box-sizing: border-box; font: inherit; padding: 4px 6px; }
@@ -71,6 +92,20 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<section id="menu" hidden>
+  <h1>LIUKAS&amp;LUIKAS</h1>
+  <p class="steps"><strong>1 Valitse kisa</strong> › 2 Pelaajat ja autot › 3 Aja!</p>
+  <h2>Valmiit kisat</h2>
+  <div data-id="presets" class="presets"></div>
+  <h2>Radat <small data-id="count"></small></h2>
+  <div data-id="tracks" class="grid"></div>
+  <div class="bar">
+    <span>Kierroksia <button data-id="less" aria-label="Vähemmän">−</button><output data-id="laps"></output><button data-id="more" aria-label="Enemmän">+</button></span>
+    <span>Aseet <button data-id="items"></button></span>
+    <button data-id="clear">Tyhjennä radat</button>
+    <button data-id="next" class="main">Jatka: pelaajat ja autot ›</button>
+  </div>
+</section>
 <nav id="links"><a href="../../index.html">← Pelit</a><button id="open-board">Tulostaulu ja nimet (L)</button><button id="open-gallery">Kenttägalleria</button><button id="open-editor">Rataeditori</button></nav>
 <section id="editor" hidden>
   <div class="side">
@@ -141,8 +176,10 @@
 <script src="online.js"></script>
 <script src="board.js"></script>
 <script src="trackfile.js"></script>
+<script src="tracks.js"></script>
 <script src="editor.js"></script>
 <script src="gallery.js"></script>
+<script src="menu.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

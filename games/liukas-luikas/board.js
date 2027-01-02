@@ -9,8 +9,8 @@
     const tracks = panel.querySelector('.tracks'), cars = panel.querySelector('.cars');
     const own = panel.querySelector('.own');
     let track = LL.TRACKS[0].id;
-    const loaded = {}; // haetut ajat: '' = pelin radat, muuten oman radan tunnus
-    const group = () => (LL.TRACKS.some((t) => t.id === track) ? '' : track);
+    const loaded = {}; // haetut ajat: '' = kiinteätunnuksiset radat yhdessä, muut radan tunnuksella
+    const group = () => (/^oma-/.test(track) ? track : '');
 
     LL.PLAYER_COLORS.forEach((color, i) => {
       const label = document.createElement('label');
@@ -35,7 +35,7 @@
 
     function draw() {
       for (const b of tracks.children) b.classList.toggle('on', b.dataset.track === track);
-      own.value = group();
+      own.value = LL.TRACKS.some((t) => t.id === track) ? '' : track;
       table.replaceChildren();
       LL.boardRows(loaded[group()] || [], track, cars.value).forEach((t, i) => {
         const row = table.insertRow();
@@ -65,11 +65,12 @@
       panel.hidden = !panel.hidden;
       if (!panel.hidden) {
         const defs = [...store.defs()];
-        if (LL.chosenTrack && LL.chosenTrack.gallery) defs.push(LL.chosenTrack);
+        defs.push(...LL.series.tracks.filter((t) => t.gallery));
         own.replaceChildren(new Option('Omat radat…', ''), ...defs.map((d) => new Option(d.name, d.id)));
         own.hidden = !defs.length;
-        if (LL.chosenTrack) track = LL.chosenTrack.id;
-        else if (group() && !defs.some((d) => d.id === track)) track = LL.TRACKS[0].id;
+        const known = [...LL.TRACKS, ...defs];
+        if (LL.series.tracks.length === 1) track = LL.series.tracks[0].id;
+        else if (!known.some((d) => d.id === track)) track = LL.TRACKS[0].id;
         load();
       }
       return !panel.hidden;

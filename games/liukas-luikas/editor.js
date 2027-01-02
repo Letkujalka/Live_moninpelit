@@ -400,7 +400,7 @@
       ...LL.TRACKS.map((t) => new Option(`Kopio: ${t.name}`, t.id)));
     $('base').addEventListener('change', (e) => {
       const base = LL.TRACKS.find((t) => t.id === e.target.value);
-      if (e.target.value) create(base || BLANK, base ? `${base.name} 2` : `Oma rata ${store.list().length + 1}`);
+      if (e.target.value) create(base || BLANK, base ? base.name : `Oma rata ${store.list().length + 1}`);
       e.target.value = ''; e.target.blur();
     });
     click('delete', () => {

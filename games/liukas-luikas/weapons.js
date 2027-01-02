@@ -2,6 +2,8 @@
 (function (root) {
   'use strict';
   const LL = root.LL = root.LL || {};
+  // Lyhyellä radalla laatikko katoaa ennen kuin kärki ehtii kierroksen ympäri.
+  LL.catchUpLife = (track) => Math.min(LL.ITEMS.catchUpLife, (track.length / LL.PHYSICS.topSpeed) * 1.2);
   const CAR_HIT_R = 11;
   const sound = (race, name) => race.events.push({ type: 'sound', name });
   const randomSign = (race) => (race.random() < 0.5 ? -1 : 1);
@@ -304,7 +306,7 @@
       const at = leader ? leader.dist - I.catchUpDistance : 0;
       const wanted = active.some((c) => c.dist < at - 40); // joku ehtii vielä ajaa siihen
       if (wanted && leader.lap > 0 && race.boxes.filter((b) => b.catchUp).length < I.catchUpMax) {
-        const box = boxAt(race, at, { catchUp: true, life: I.catchUpLife });
+        const box = boxAt(race, at, { catchUp: true, life: LL.catchUpLife(race.track) });
         if (active.every((c) => Math.hypot(c.x - box.x, c.y - box.y) > 28)) {
           race.boxes.push(box);
           race.catchUpIn = I.catchUpInterval;
