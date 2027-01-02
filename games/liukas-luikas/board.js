@@ -64,7 +64,8 @@
       if (!panel.hidden && panel.contains(document.activeElement)) document.activeElement.blur(); // tallentaa nimen
       panel.hidden = !panel.hidden;
       if (!panel.hidden) {
-        const defs = store.defs();
+        const defs = [...store.defs()];
+        if (LL.chosenTrack && LL.chosenTrack.gallery) defs.push(LL.chosenTrack);
         own.replaceChildren(new Option('Omat radat…', ''), ...defs.map((d) => new Option(d.name, d.id)));
         own.hidden = !defs.length;
         if (LL.chosenTrack) track = LL.chosenTrack.id;

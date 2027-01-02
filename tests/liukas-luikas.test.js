@@ -31,6 +31,19 @@ test('kiihtyy huippunopeuteen, nurmi ja hiekka hidastavat', () => {
   assert.ok(v('sand') < v('grass'));
 });
 
+test('pakki kytkeytyy heti, vaikka törmäys jätti auton pyörimään ja luisumaan', () => {
+  for (const type of Object.keys(LL.CARS)) {
+    for (const spin of [-3, 0, 3]) {
+      for (const side of [-40, 0, 40]) {
+        const car = LL.createCar(type, { x: 0, y: 0, angle: 0 });
+        Object.assign(car, { vx: 10, vy: side, spin });
+        drive('grass', { brake: 1 }, 0.4, car);
+        assert.ok(car.forward < -40, `${type} pyörii ${spin}, luisuu ${side}: ${car.forward}`);
+      }
+    }
+  }
+});
+
 test('luisu ei kasvata vauhtia ja slideCarry säästää sitä', () => {
   const after = (carry) => {
     const old = LL.PHYSICS.slideCarry;

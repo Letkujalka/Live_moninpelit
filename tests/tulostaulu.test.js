@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-for (const f of ['config', 'track', 'online']) require(`../games/liukas-luikas/${f}.js`);
+for (const f of ['config', 'track', 'online', 'trackfile']) require(`../games/liukas-luikas/${f}.js`);
 
 // Jäljitelmä niistä Googlen palveluista, joita server/tulostaulu.gs käyttää.
 function server() {
@@ -15,15 +15,19 @@ function server() {
       appendRow(r) { data.push([...r]); },
       setFrozenRows() {},
       getDataRange: () => ({ getValues: () => data.map((r) => [...r]) }),
+      getLastRow: () => data.length,
       getRange: (row, col) => ({
         setNumberFormat() {},
+        insertCheckboxes() { data[row - 1][col - 1] = false; },
+        setRichTextValue(v) { data[row - 1][col - 1] = v; },
         setValues(v) { const r = data[row - 1] = data[row - 1] || []; v[0].forEach((x, i) => { r[col - 1 + i] = x; }); },
       }),
     };
   };
   const book = { getSheetByName: (n) => sheets[n] || null, insertSheet: (n) => (sheets[n] = makeSheet()) };
   const context = vm.createContext({
-    SpreadsheetApp: { getActive: () => book, flush() {} },
+    SpreadsheetApp: { getActive: () => book, flush() {},
+      newRichTextValue: () => { const v = {}; const b = { setText(t) { v.text = t; return b; }, setLinkUrl(u) { v.url = u; return b; }, build: () => v }; return b; } },
     CacheService: { getScriptCache: () => ({ get: (k) => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: (k) => { delete cache[k]; } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ setMimeType: () => ({ text: t }) }) },
@@ -79,6 +83,41 @@ test('oman radan ajat tallentuvat, rata saa nimen taulukkoon ja ajat haetaan eri
   // Kelvoton aika tai tunnus ei luo rataa, eikä nimi voi olla kaava.
   send(s, own('Aku', 1, { track: 'oma-bbbbbbbbbbb' }), lap('Aku', 9, { track: 'oma-X' }), own('Aku', 9, { track: 'oma-ccccccccccc', trackName: '=HYPERLINK("x")' }));
   assert.deepEqual(s.sheets.Radat.data.filter((r) => /^oma/.test(r[0])).map((r) => r[2]), ['Iso lenkki', 'HYPERLINKx']);
+});
+
+test('galleria: rata näkyy vasta hyväksyttynä, mutta sen voi koeajaa tunnuksella', () => {
+  const s = server(), def = LL.cleanTrack({ ...LL.TRACKS[0], name: 'Mutkamäki' }), code = LL.encodeTrack(def);
+  const get = (gallery) => JSON.parse(s.context.doGet({ parameter: { rules: '4', gallery } }).text).tracks;
+  const add = (more) => s.post({ rules: 4, gallery: { id: def.id, name: def.name, author: 'Aku', code, ...more } });
+  assert.deepEqual(add(), { ok: true, status: 'odottaa' });
+  assert.equal(add().status, 'odottaa');
+  assert.equal(s.sheets.Galleria.data.length, 2); // sama rata vain kerran
+  assert.match(s.sheets.Galleria.data[1][3].url, new RegExp(`#galleria=${def.id}$`));
+  assert.deepEqual(get('kaikki'), []);
+  assert.equal(get(def.id)[0].code, code);
+  assert.deepEqual(get('oma-00000000000'), []);
+
+  s.sheets.Galleria.data[1][0] = true;
+  s.sheets.Galleria.data[1][1] = 'Korjattu nimi';
+  delete s.cache.gallery;
+  assert.equal(add().status, 'hyväksytty');
+  const [track] = LL.galleryTracks(get('kaikki'));
+  assert.deepEqual([track.id, track.name, track.author, track.gallery], [def.id, 'Korjattu nimi', 'Aku', true]);
+
+  for (const bad of [{ id: 'koti' }, { code: '=1+1' }, { code: 'Wz' + 'a'.repeat(12001) }, { name: '=' }, { author: '<b>' }]) {
+    assert.equal(add({ id: 'oma-bbbbbbbbbbb', ...bad }).ok, false, JSON.stringify(bad).slice(0, 40));
+  }
+  assert.equal(s.sheets.Galleria.data.length, 2);
+  assert.equal(s.get('4').ok, true); // tulostaulu toimii kuten ennen
+});
+
+test('galleriaan mahtuu rajattu määrä odottavia, ja rikkinäiset rivit ohitetaan', () => {
+  const s = server(), code = LL.encodeTrack(LL.cleanTrack(LL.TRACKS[0]));
+  const add = (i) => { delete s.cache.posts; return s.post({ rules: 4, gallery: { id: `oma-${String(i).padStart(11, '0')}`, name: 'Rata', author: '', code } }); };
+  for (let i = 0; i < 50; i++) assert.equal(add(i).ok, true);
+  assert.match(add(50).error, /täynnä/);
+  assert.deepEqual(LL.galleryTracks([null, { code: 'x' }, { code: 5 }]), []);
+  assert.equal(LL.galleryTracks([{ code }, { code }]).length, 1);
 });
 
 test('ruuhkaraja pyytää yrittämään myöhemmin', () => {

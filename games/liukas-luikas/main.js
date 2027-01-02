@@ -18,16 +18,30 @@
   const online = LL.createOnline();
   const store = LL.createTrackStore();
   const board = LL.createBoard(online, store);
-  const editor = LL.createEditor(store, { play: (def) => { LL.chosenTrack = def; toLobby(); } });
+  const editor = LL.createEditor(store, { play: (def) => { LL.chosenTrack = def; toLobby(); },
+    send: online.sendTrack, author: () => online.names.find(Boolean) || '' });
+  const gallery = LL.createGallery(online, (def) => { if (screen === 'lobby') { LL.chosenTrack = def; linkMessage = ''; toLobby(); } });
   let linkMessage = '';
   // Jaettu rata tallentuu omiin ratoihin ja valitaan aulassa.
   function openLink() {
+    const wanted = /^#galleria=(oma-[a-z0-9]{11})$/.exec(location.hash);
+    if (wanted) { openFromGallery(wanted[1]); return; }
     const def = LL.trackFromLink(location.hash);
     if (def === false) return;
     history.replaceState(null, '', location.pathname + location.search);
     if (def) LL.chosenTrack = store.add(def).def;
     linkMessage = def ? `Rata "${def.name}" lisättiin omiin ratoihin.` : 'Linkin rata on rikki. Pyydä linkki uudestaan.';
     if (screen === 'lobby') renderer.setTrack(getTrack(0));
+  }
+
+  // Taulukon koeajolinkki: avaa radan myös ennen hyväksyntää, mutta ei tallenna sitä.
+  async function openFromGallery(id) {
+    history.replaceState(null, '', location.pathname + location.search);
+    linkMessage = 'Haetaan rataa galleriasta…';
+    let def = null;
+    try { [def] = LL.galleryTracks(await online.gallery(id)); } catch (e) { /* ei yhteyttä */ }
+    linkMessage = def ? '' : 'Rataa ei löytynyt galleriasta, tai siihen ei saatu yhteyttä.';
+    if (def && screen === 'lobby') { LL.chosenTrack = def; renderer.setTrack(getTrack(0)); }
   }
 
   let screen = 'lobby', paused = false, items = true;
@@ -101,6 +115,7 @@
     const y = players.reduce((v, p) => v || (!p.ready && Math.abs(p.device.state.y) > 0.5 ? Math.sign(p.device.state.y) : 0), 0);
     if (y && !trackDir) {
       const list = [null, ...LL.TRACKS, ...store.defs()];
+      if (LL.chosenTrack && LL.chosenTrack.gallery) list.push(LL.chosenTrack);
       linkMessage = '';
       LL.chosenTrack = list[(list.indexOf(LL.chosenTrack) + y + list.length) % list.length];
       renderer.setTrack(getTrack(0));
@@ -231,13 +246,18 @@
   addEventListener('pointerdown', audio.unlock);
   const openPanel = (panel) => { if (panel.toggle() && screen === 'race') paused = true; };
   document.getElementById('open-board').addEventListener('click', (e) => { e.target.blur(); openPanel(board); });
+  document.getElementById('open-gallery').addEventListener('click', (e) => {
+    e.target.blur();
+    for (const p of players) p.ready = false;
+    gallery.toggle();
+  });
   document.getElementById('open-editor').addEventListener('click', (e) => {
     e.target.blur();
     for (const p of players) p.ready = false; // kisa ei ala editorin aikana
     editor.toggle(LL.chosenTrack);
   });
   document.querySelector('#editor [data-id=close]').addEventListener('click', () => {
-    if (LL.chosenTrack && LL.chosenTrack.custom && !store.defs().includes(LL.chosenTrack)) LL.chosenTrack = null;
+    if (LL.chosenTrack && LL.chosenTrack.custom && !LL.chosenTrack.gallery && !store.defs().includes(LL.chosenTrack)) LL.chosenTrack = null;
     renderer.setTrack(getTrack(0));
   });
   addEventListener('hashchange', openLink);

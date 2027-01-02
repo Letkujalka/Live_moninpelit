@@ -13,6 +13,10 @@ const TOP = 10; // näin monta aikaa rataa ja autoa kohden
 const OWN_TRACK = /^oma-[a-z0-9]{11}$/; // pelaajien tekemät radat
 const OWN_TRACK_MIN = 3; // s, nopein hyväksytty kierros, kunnes muutat sitä Radat-välilehdellä
 const MAX_TRACKS = 500;
+const GALLERY = 'Galleria'; // pelaajien galleriaan lähettämät radat
+const MAX_WAITING = 50; // näin monta rataa voi odottaa hyväksyntää yhtä aikaa
+const MAX_GALLERY = 300;
+const GAME_URL = 'https://letkujalka.github.io/Live_moninpelit/games/liukas-luikas/index.html';
 const NAME = /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,9}$/u;
 
 // Aja tämä kerran käsin. Voi ajaa uudestaan, olemassa olevia tietoja ei poisteta.
@@ -30,10 +34,13 @@ function setup() {
     [['koti', 7], ['aavikko', 6], ['talvi', 9], ['metsa', 8], ['hyppy', 7], ['kahdeksikko', 5]].forEach((row) => sheet.appendRow(row));
     sheet.setFrozenRows(1);
   }
+  gallerySheet();
 }
 
 function doGet(e) {
   return answer(() => {
+    const wanted = String((e && e.parameter && e.parameter.gallery) || '');
+    if (wanted) return { ok: true, tracks: galleryTracks(wanted) };
     const rules = Number(e && e.parameter && e.parameter.rules) || 1;
     const track = String((e && e.parameter && e.parameter.track) || '');
     const own = OWN_TRACK.test(track) ? track : '';
@@ -53,15 +60,14 @@ function doPost(e) {
     const data = JSON.parse(e.postData.contents);
     const rules = Number(data.rules);
     if (!Number.isInteger(rules) || rules < 1 || rules > 999) throw new Error('Virheelliset säännöt');
+    if (data.gallery) return addToGallery(data.gallery);
     if (!Array.isArray(data.times) || !data.times.length || data.times.length > 20) throw new Error('Virheelliset ajat');
 
     const lock = LockService.getScriptLock(); // kaksi peliä ei kirjoita päällekkäin
     lock.waitLock(10000);
     try {
       const cache = CacheService.getScriptCache();
-      const posts = Number(cache.get('posts')) || 0;
-      if (posts >= MAX_POSTS_PER_MINUTE) return { ok: false, retry: true, error: 'Ruuhkaa, yritä myöhemmin' };
-      cache.put('posts', String(posts + 1), 60);
+      if (tooBusy(cache)) return { ok: false, retry: true, error: 'Ruuhkaa, yritä myöhemmin' };
 
       const limits = readTracks();
       const rows = readTimes();
@@ -76,6 +82,74 @@ function doPost(e) {
       lock.releaseLock();
     }
   });
+}
+
+function tooBusy(cache) {
+  const posts = Number(cache.get('posts')) || 0;
+  if (posts >= MAX_POSTS_PER_MINUTE) return true;
+  cache.put('posts', String(posts + 1), 60);
+  return false;
+}
+
+// Välilehti syntyy itsestään ensimmäisestä radasta, joten setupia ei tarvitse ajaa uudestaan.
+function gallerySheet() {
+  const book = SpreadsheetApp.getActive();
+  let sheet = book.getSheetByName(GALLERY);
+  if (!sheet) {
+    sheet = book.insertSheet(GALLERY);
+    sheet.getRange('B:C').setNumberFormat('@');
+    sheet.getRange('F:G').setNumberFormat('@');
+    sheet.appendRow(['Hyväksy', 'Nimi', 'Tekijä', 'Koeaja', 'Lähetetty', 'Tunnus', 'Koodi']);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function readGallery() {
+  return gallerySheet().getDataRange().getValues().slice(1).map((r) => ({
+    approved: r[0] === true || /^(x|ok|kyllä)$/i.test(String(r[0]).trim()),
+    name: String(r[1]), author: String(r[2]), id: String(r[5]), code: String(r[6]) })).filter((r) => r.code);
+}
+
+// 'kaikki' = hyväksytyt radat uusin ensin. Tunnuksella saa myös odottavan radan koeajoa varten.
+function galleryTracks(wanted) {
+  const pick = (r) => ({ id: r.id, name: r.name, author: r.author, code: r.code });
+  if (wanted !== 'kaikki') return readGallery().filter((r) => r.id === wanted).slice(0, 1).map(pick);
+  const cache = CacheService.getScriptCache(), saved = cache.get('gallery');
+  if (saved) return JSON.parse(saved);
+  const tracks = readGallery().filter((r) => r.approved).reverse().map(pick);
+  const text = JSON.stringify(tracks);
+  if (text.length < 90000) cache.put('gallery', text, 60);
+  return tracks;
+}
+
+function addToGallery(g) {
+  const id = String(g.id), code = String(g.code), name = cleanTrackName(g.name);
+  const author = String(g.author || '').trim();
+  if (!OWN_TRACK.test(id) || !/^Wz[A-Za-z0-9_-]{20,12000}$/.test(code) || !name || (author && !NAME.test(author))) {
+    return { ok: false, error: 'Rata ei kelpaa galleriaan' };
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    if (tooBusy(CacheService.getScriptCache())) return { ok: false, error: 'Ruuhkaa, yritä myöhemmin' };
+    const rows = readGallery(), old = rows.find((r) => r.id === id);
+    if (old) return { ok: true, status: old.approved ? 'hyväksytty' : 'odottaa' };
+    if (rows.length >= MAX_GALLERY || rows.filter((r) => !r.approved).length >= MAX_WAITING) return { ok: false, error: 'Galleria on juuri nyt täynnä' };
+    const sheet = gallerySheet(), row = sheet.getLastRow() + 1;
+    sheet.getRange(row, 2, 1, 6).setValues([[name, author, '', new Date(), id, code]]);
+    sheet.getRange(row, 4).setRichTextValue(SpreadsheetApp.newRichTextValue().setText('Avaa pelissä')
+      .setLinkUrl(GAME_URL + '#galleria=' + id).build());
+    sheet.getRange(row, 1).insertCheckboxes();
+    SpreadsheetApp.flush();
+    return { ok: true, status: 'odottaa' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function cleanTrackName(text) {
+  return String(text || '').replace(/[^\p{L}\p{N} ._!&-]/gu, '').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 20).trim();
 }
 
 function answer(work) {
@@ -98,7 +172,7 @@ function addOwnTrack(t, limits) {
   const trial = {};
   trial[t.track] = OWN_TRACK_MIN;
   if (count >= MAX_TRACKS || !validTime(t, trial)) return;
-  const name = String(t.trackName || '').replace(/[^\p{L}\p{N} ._!&-]/gu, '').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 20);
+  const name = cleanTrackName(t.trackName);
   SpreadsheetApp.getActive().getSheetByName(TRACKS).appendRow([t.track, OWN_TRACK_MIN, name || 'Oma rata']);
   limits[t.track] = OWN_TRACK_MIN;
 }

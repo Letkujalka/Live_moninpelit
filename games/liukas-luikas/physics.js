@@ -60,8 +60,11 @@
     }
     if (vf > top) vf -= (vf - top) * surf.slowdown * dt;
     if (ctl.brake > 0) {
-      if (vf > 0) vf = Math.max(0, vf - p.brake * ctl.brake * dt);
-      else vf = Math.max(Math.min(vf, -p.reverseSpeed), vf - p.engine * ctl.brake * dt);
+      // Kun vauhti loppuu tällä askeleella, pakki kytkeytyy heti. Jos odotettaisiin nollaa, törmäyksestä
+      // jäänyt pyöriminen ja sivuluisu antaisivat joka askeleella hitusen vauhtia, ja auto jäisi jumiin.
+      const stop = p.brake * ctl.brake * dt;
+      if (vf > stop) vf -= stop;
+      else vf = Math.max(Math.min(vf, -p.reverseSpeed), Math.min(vf, 0) - p.engine * ctl.brake * dt);
     }
     if (!(ctl.throttle > 0) && !(ctl.brake > 0) && !surf.leap) vf = approach(vf, 0, p.coast * dt);
     if (ctl.handbrake) vf = approach(vf, 0, p.brake * 0.25 * dt);

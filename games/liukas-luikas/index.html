@@ -21,9 +21,15 @@
   #board table { width: 100%; margin: 12px 0; border-collapse: collapse; }
   #board td { padding: 4px 8px; border-bottom: 1px solid #333; }
   #board td:last-child { text-align: right; color: #ffd23f; }
+  #gallery { width: 880px; max-width: 94vw; max-height: 94vh; overflow-y: auto; box-sizing: border-box; }
+  #gallery .list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  #gallery .list button { text-align: left; background: #2a2a38; color: #fff; border: 1px solid #666; cursor: pointer; }
+  #gallery .list button:hover, #gallery .list button:focus { border-color: #ffd23f; }
+  #gallery canvas { width: 100%; height: auto; }
+  #gallery strong, #gallery small { display: block; min-height: 1.3em; }
   #board small { color: #a5a5b5; }
   #editor { position: fixed; inset: 0; display: flex; background: #0b0b0e; color: #eee; font: 14px/1.4 ui-monospace, Consolas, monospace; }
-  #editor[hidden], #editor [hidden] { display: none; }
+  #editor[hidden], #editor [hidden] { display: none !important; }
   #editor .side { width: 290px; flex: none; padding: 12px; box-sizing: border-box; overflow-y: auto; background: #14141c; }
   #editor .view { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; }
   #editor canvas { position: static; cursor: crosshair; touch-action: none; }
@@ -65,7 +71,7 @@
 </head>
 <body>
 <canvas id="game"></canvas>
-<nav id="links"><a href="../../index.html">← Pelit</a><button id="open-board">Tulostaulu ja nimet (L)</button><button id="open-editor">Rataeditori</button></nav>
+<nav id="links"><a href="../../index.html">← Pelit</a><button id="open-board">Tulostaulu ja nimet (L)</button><button id="open-gallery">Kenttägalleria</button><button id="open-editor">Rataeditori</button></nav>
 <section id="editor" hidden>
   <div class="side">
     <h2>Rataeditori</h2>
@@ -85,6 +91,7 @@
     <ul data-id="problems"></ul>
     <div class="row"><button data-id="play" class="main">Kokeile pelissä</button><button data-id="share" class="main">Jaa linkkinä</button></div>
     <input type="text" data-id="link" readonly hidden aria-label="Jakolinkki">
+    <div class="row"><input type="text" data-id="author" maxlength="10" placeholder="Tekijä" aria-label="Tekijän nimimerkki" autocomplete="off"><button data-id="send" class="main">Lähetä galleriaan</button></div>
     <p data-id="message" class="message"></p>
     <button data-id="close">Takaisin aulaan</button>
   </div>
@@ -100,6 +107,12 @@
   <p class="message"></p>
   <small>Ajat tallentuvat kisoista, jotka ajetaan oletussäädöillä. Aseita ja turboa saa käyttää.</small>
   <p><button class="close">Valmis (L)</button></p>
+</aside>
+<aside id="gallery" class="dialog" hidden>
+  <h2>Kenttägalleria</h2>
+  <p class="message"></p>
+  <div class="list"></div>
+  <p><button class="close">Sulje</button></p>
 </aside>
 <aside id="tuning" hidden>
   <h2>Ajotuntuma</h2>
@@ -129,6 +142,7 @@
 <script src="board.js"></script>
 <script src="trackfile.js"></script>
 <script src="editor.js"></script>
+<script src="gallery.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

@@ -62,6 +62,19 @@
         if (!result.ok) throw new Error(result.error);
         return result.times;
       },
+      // Kenttägalleria. id: yksi rata, myös hyväksyntää odottava; tyhjä = kaikki hyväksytyt.
+      async gallery(id) {
+        const result = await call(`${url}?rules=${rules}&gallery=${encodeURIComponent(id || 'kaikki')}`);
+        if (!result.ok || !result.tracks) throw new Error(result.error || 'Ohjelma on vanha');
+        return result.tracks;
+      },
+      // Palauttaa 'odottaa' tai 'hyväksytty'.
+      async sendTrack(def, author) {
+        const gallery = { id: def.id, name: def.name, author: LL.cleanName(author), code: LL.encodeTrack(def) };
+        const result = await call(url, { method: 'POST', body: JSON.stringify({ rules, gallery }) });
+        if (!result.ok) throw new Error(result.error);
+        return result.status;
+      },
       // times: [{ track, car, name, time, trackName }], trackName vain rataeditorin radoilla.
       // Palauttaa [{ track, name, rank }]
       submit(times) {

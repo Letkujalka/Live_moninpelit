@@ -24,7 +24,7 @@
   const NAMES = { grass: 'Nurmi', desert: 'Aavikko', snow: 'Lumi', asphalt: 'Asfaltti', gravel: 'Soratie' };
   const round = Math.round, copy = (v) => JSON.parse(JSON.stringify(v));
 
-  // hooks: { play(def) } = kokeile rataa pelissä
+  // hooks: { play(def) = kokeile rataa pelissä, send(def, tekijä) = lähetä galleriaan, author() = oletustekijä }
   LL.createEditor = function (store, hooks) {
     const panel = document.getElementById('editor');
     const canvas = panel.querySelector('canvas'), ctx = canvas.getContext('2d');
@@ -464,6 +464,20 @@
       try { copied = document.execCommand('copy'); } catch (e) { /* kopioidaan käsin */ }
       say(copied ? 'Linkki kopioitu. Liitä se viestiin.' : 'Kopioi linkki kentästä (Ctrl+C).');
     });
+    click('send', async () => {
+      const button = $('send');
+      if (!verify()) { say('Korjaa punaiset kohdat ennen lähettämistä.'); return; }
+      if (/^Oma rata( \d+)?$/.test(def.name)) { say('Anna radalle ensin oma nimi.'); $('name').focus(); return; }
+      button.disabled = true;
+      say('Lähetetään galleriaan…');
+      try {
+        say(await hooks.send(def, $('author').value) === 'hyväksytty' ? 'Tämä rata on jo galleriassa.'
+          : 'Lähetetty! Rata näkyy galleriassa, kun se on hyväksytty.');
+      } catch (e) {
+        say(/^[A-ZÅÄÖ][^{}<>]{5,80}$/.test(e.message) && !(e instanceof TypeError) && e.name === 'Error' ? `Ei onnistunut: ${e.message}.` : 'Galleriaan ei saatu yhteyttä. Yritä myöhemmin.');
+      }
+      button.disabled = false;
+    });
     click('close', () => { toggle(); });
 
     addEventListener('keydown', (e) => {
@@ -480,6 +494,7 @@
       panel.hidden = false;
       const wanted = store.find(openDef) || (entry && store.list().includes(entry) && entry) || store.list()[0];
       $('link').hidden = true;
+      if (!$('author').value) $('author').value = hooks.author();
       if (wanted) load(wanted); else create(BLANK, 'Oma rata 1');
     }
     return { toggle, isOpen: () => !panel.hidden };

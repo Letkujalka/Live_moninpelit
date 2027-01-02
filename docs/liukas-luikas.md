@@ -80,6 +80,7 @@ turnauksen ratojen jälkeen merkinnällä *(oma)*.
 - **Pyöreä hyppyri** (`domes: [[x, y, säde]]`) heittää auton tulosuuntaan, tuli se mistä suunnasta tahansa.
 - **Tulostaulu:** radan tunnus (`oma-…`) lasketaan radan sisällöstä. Saman linkin saaneet ajavat samalle taululle, nimen vaihto ei muuta mitään, ja muokattu rata aloittaa tyhjältä taululta. Jos radassa on virheitä, aikoja ei lähetetä.
 - **Tarkistus** (`LL.checkTrack`) etsii ajettavuutta haittaavat kohdat, ja jaettaessa testikuski ajaa kierroksen. Virheellistä rataa voi kokeilla mutta ei jakaa.
+- **Kenttägalleria** (`gallery.js`): editorista lähetetyt ja taulukossa hyväksytyt radat. Ohjeet hyväksyntään: [tulostaulu.md](tulostaulu.md).
 - **Linkin sisältöön ei luoteta:** `LL.decodeTrack` rajaa kaikki arvot (`LL.TRACK_LIMITS`). Jos muoto muuttuu, kasvata `VERSION`-numeroa ja pidä vanhan version purku mukana, jotta jaetut linkit toimivat.
 
 ## Autot
@@ -130,7 +131,7 @@ etumatkaa on yli 60 pikseliä eli reilut kaksi autonmittaa.
 ## Tiedostot
 
 `config.js` arvot · `track.js` rata · `physics.js` auto ja törmäykset · `weapons.js` aseet ja laatikot · `race.js` kisan kulku ·
-`controls.js` napit · `keys.js` näppäinten vaihto · `render.js` piirto · `ui.js` ruudut · `audio.js` äänet · `tuning.js` säätöpaneeli · `online.js` yhteys tulostauluun · `board.js` tulostaulu ja nimet · `trackfile.js` omat radat, jakokoodi ja tarkistus · `editor.js` rataeditori · `main.js` pelin runko
+`controls.js` napit · `keys.js` näppäinten vaihto · `render.js` piirto · `ui.js` ruudut · `audio.js` äänet · `tuning.js` säätöpaneeli · `online.js` yhteys tulostauluun · `board.js` tulostaulu ja nimet · `trackfile.js` omat radat, jakokoodi ja tarkistus · `editor.js` rataeditori · `gallery.js` kenttägalleria · `main.js` pelin runko
 
 `config`, `track`, `physics`, `weapons`, `race` ja `controls` eivät tarvitse selainta, joten ne testataan Nodella.
 

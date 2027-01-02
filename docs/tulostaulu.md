@@ -68,6 +68,17 @@ Rataeditorilla tehty rata saa rivin **Radat**-välilehdelle, kun sen ensimmäine
 nopein hyväksytty kierros (aluksi 3 s) ja nimi. Voit nostaa aikarajaa tai siivota ratoja poistamalla rivin ja sen ajat.
 Rivejä voi olla enintään 500, minkä jälkeen uusia ratoja ei lisätä.
 
+## Kenttägalleria
+
+1. Pelaaja painaa rataeditorissa **Lähetä galleriaan**. Rata ilmestyy taulukon **Galleria**-välilehdelle.
+2. Klikkaa rivin linkkiä **Avaa pelissä** ja koeaja rata.
+3. Rastita **Hyväksy**. Rata näkyy pelin kenttägalleriassa noin minuutissa. Rastin poistaminen piilottaa sen.
+
+- Voit korjata nimen ja tekijän suoraan taulukkoon: peli näyttää taulukon tekstit, ei pelaajan radassa olevia.
+- Hylkää rata jättämällä se rastittamatta tai poistamalla rivi. Poistetun radan voi lähettää uudestaan.
+- Älä muuta sarakkeita *Tunnus* ja *Koodi*.
+- Odottavia ratoja mahtuu 50 ja ratoja yhteensä 300. Täyteen galleriaan ei voi lähettää, ennen kuin käsittelet rivejä.
+
 ## Rajoitukset
 
 - Peli pyörii pelaajan koneella, joten taitava huijari voi lähettää keksityn ajan. Mahdottomat ajat

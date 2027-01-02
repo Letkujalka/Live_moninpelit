@@ -95,6 +95,17 @@
     } catch (e) { return null; }
   };
 
+  // Gallerian rivit radoiksi. Nimi otetaan taulukosta eikä koodista, koska vain se on hyväksytty.
+  LL.galleryTracks = function (rows) {
+    const seen = new Set();
+    return (Array.isArray(rows) ? rows : []).map((row) => {
+      const def = row && LL.decodeTrack(row.code);
+      if (!def || seen.has(def.id)) return null;
+      seen.add(def.id);
+      return Object.assign(def, { name: LL.cleanTrackName(row.name || ''), author: LL.cleanName(row.author || ''), gallery: true });
+    }).filter(Boolean);
+  };
+
   // Omat radat selaimen muistissa: [{ id, code }]. Rata puretaan aina decodeTrackin kautta.
   LL.createTrackStore = function (storage) {
     try { storage = storage || root.localStorage; } catch (e) { /* selain estää tallennuksen */ }
