@@ -29,32 +29,78 @@ test('tarkistus löytää tavalliset virheet', () => {
   assert.match(texts(check({ line: [[600, 300], [700, 300], [700, 400], [600, 400]] })), /lyhyt/);
 });
 
-test('omat tarkistuspisteet järjestyvät ajosuunnassa, ja kierros vaatii ne kaikki', () => {
-  const gates = [[130, 380, 0], [1150, 380, 200], [640, 110, 0]]; // väärässä järjestyksessä
-  const def = LL.cleanTrack({ ...oval, gates }), track = LL.buildTrack(def);
-  assert.deepEqual(track.gates.map((g) => Math.round(g.x / 100)), [6, 12, 6, 1]);
-  assert.equal(track.gates[1].left + track.gates[1].right, 200);
-  assert.deepEqual(LL.checkTrack(track, true), []);
-  assert.deepEqual(LL.decodeTrack(LL.encodeTrack(def)).gates, def.gates);
-  const race = LL.createRace(track, ['perus']), [car] = race.cars;
-  let before = -Infinity;
-  while (!race.over && race.time < 90) {
-    LL.stepRace(race, [LL.testDriver(car, track, 200)]);
-    if (race.time > 0 && !car.finished) assert.ok(car.dist > before - 8, 'matka kasvaa tasaisesti'), before = car.dist;
-  }
-  assert.equal(car.passed, 3 * 4 + 1);
-  assert.ok(Math.abs(car.dist - 3 * track.length) < 20);
+test('oletuscheckpointteja on vähän, ja ne ovat erillään', () => {
+  const track = LL.buildTrack(LL.cleanTrack(oval));
+  assert.equal(track.gates.length, 5);
+  assert.ok(track.gates.every((g) => g.gap > 100));
 });
 
-test('huonot tarkistuspisteet hylätään, ja vanha linkki saa automaattiset', () => {
-  assert.match(texts(check({ gates: [[1150, 380, 0]] })), /liian pitkä/);
-  assert.match(texts(check({ gates: [[1150, 380], [1150, 370], [130, 380], [640, 110]] })), /lähekkäin/);
-  const eight = LL.TRACKS.find((t) => t.bridges);
-  assert.match(texts(LL.checkTrack(LL.buildTrack({ ...eight, gates: [[640, 380, 0], [1190, 300, 0]] }))), /sillan kohdalla/);
-  const old = JSON.parse(Buffer.from(LL.encodeTrack(LL.cleanTrack(oval)), 'base64url').toString()).slice(0, -1);
-  const def = LL.decodeTrack(Buffer.from(JSON.stringify(old)).toString('base64url'));
-  assert.deepEqual(def.gates, []);
-  assert.ok(LL.buildTrack(def).gates.length >= 8);
+test('checkpointit kosketaan listan järjestyksessä mistä suunnasta tahansa', () => {
+  const a = [1100, 380, 1200, 380], b = [80, 380, 180, 380];
+  const go = (checkpoints, touch) => {
+    const race = LL.createRace(LL.buildTrack(LL.cleanTrack({ ...oval, checkpoints })), ['perus']), [car] = race.cars;
+    race.time = 1;
+    car.nextGate = 1; car.passed = 1; car.lap = 1;
+    for (const [x, y] of touch) { Object.assign(car, { x, y, vx: 0, vy: 0 }); LL.stepRace(race, [{ steer: 0, throttle: 0, brake: 0 }]); }
+    return car.nextGate;
+  };
+  assert.equal(go([a, b], [[1150, 385], [130, 375]]), 0);
+  assert.equal(go([a, b], [[130, 385], [1150, 375]]), 2); // väärä järjestys: vain jälkimmäinen kelpaa
+  assert.equal(go([b, a], [[130, 385], [1150, 375]]), 0); // järjestys on suunnittelijan
+  assert.equal(go([a, b], [[1150, 410]]), 1); // ohi
+});
+
+test('yhden checkpointin rata: kierrokset, sijoitus ja oikaisuilmoitus toimivat', () => {
+  const track = LL.buildTrack(LL.cleanTrack({ ...oval, checkpoints: [[590, 110, 690, 110]] }));
+  assert.deepEqual(LL.checkTrack(track, true), []);
+  const race = LL.createRace(track, ['perus']), [car] = race.cars;
+  let before = -Infinity, missed = 0;
+  while (!race.over && race.time < 90) {
+    LL.stepRace(race, [LL.testDriver(car, track, 200)]);
+    missed = Math.max(missed, car.missedFor);
+    if (race.time > 0 && !car.finished) { assert.ok(car.dist > before - 8); before = car.dist; }
+  }
+  assert.equal(car.passed, 3 * 2 + 1);
+  assert.ok(Math.abs(car.dist - 3 * track.length) < 20);
+  assert.equal(missed, 0);
+});
+
+test('syrjäinen checkpoint on huomautus, ei virhe, ja vanha linkki avautuu', () => {
+  const found = check({ checkpoints: [[600, 380, 700, 380]] }, true);
+  assert.deepEqual(found.map((p) => p.error), [false]);
+  const old = JSON.parse(Buffer.from(LL.encodeTrack(LL.cleanTrack(oval)), 'base64url').toString());
+  const pack = (v) => Buffer.from(JSON.stringify(v)).toString('base64url');
+  old[0] = 1; old.pop(); old[old.length - 1] = [1, 2, 0, 4, 5, 0];
+  assert.deepEqual(LL.decodeTrack(pack(old)).checkpoints, []);
+  old[0] = 3;
+  assert.equal(LL.decodeTrack(pack(old)), null);
+});
+
+test('radan tunnus riippuu radasta, ei nimestä', () => {
+  const id = (more) => LL.cleanTrack({ ...oval, ...more }).id;
+  assert.match(id(), /^oma-[a-z0-9]{11}$/);
+  assert.equal(id(), id({ name: 'Toinen nimi' }));
+  assert.notEqual(id(), id({ width: 95 }));
+  assert.equal(LL.decodeTrack(LL.encodeTrack(LL.cleanTrack(oval))).id, id());
+});
+
+test('pyöreästä hyppyristä hyppää tulosuuntaan joka suunnasta', () => {
+  const def = LL.cleanTrack({ ...oval, domes: [[640, 380, 30]] });
+  assert.deepEqual(LL.decodeTrack(LL.encodeTrack(def)).domes, [[640, 380, 30]]);
+  const track = LL.buildTrack(def);
+  const go = (a, speed) => {
+    const race = LL.createRace(track, ['perus']), [car] = race.cars;
+    race.time = 1;
+    const dx = Math.cos(a), dy = Math.sin(a);
+    Object.assign(car, { x: 640 - dx * 45, y: 380 - dy * 45, angle: a, vx: dx * speed, vy: dy * speed });
+    for (let i = 0; i < 40; i++) {
+      LL.stepRace(race, [{ steer: 0, throttle: 1, brake: 0 }]);
+      if (car.air > 0) return Math.abs(Math.atan2(Math.sin(Math.atan2(car.vy, car.vx) - a), Math.cos(Math.atan2(car.vy, car.vx) - a))) < 0.05;
+    }
+    return false;
+  };
+  for (let a = 0; a < 6.2; a += 0.7) assert.ok(go(a, 250), `suunta ${a}`);
+  assert.equal(go(0, 50), false);
 });
 
 test('vino risteys hylätään', () => {

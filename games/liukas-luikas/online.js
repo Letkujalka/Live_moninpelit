@@ -56,12 +56,14 @@
       enabled: !!url,
       names,
       setName(i, text) { names[i] = LL.cleanName(text); write(NAMES, names); return names[i]; },
-      async load() {
-        const result = await call(`${url}?rules=${rules}`);
+      // track: oman radan tunnus, tai tyhjä = pelin valmiit radat
+      async load(track) {
+        const result = await call(`${url}?rules=${rules}${track ? `&track=${encodeURIComponent(track)}` : ''}`);
         if (!result.ok) throw new Error(result.error);
         return result.times;
       },
-      // times: [{ track, car, name, time }], palauttaa [{ track, name, rank }]
+      // times: [{ track, car, name, time, trackName }], trackName vain rataeditorin radoilla.
+      // Palauttaa [{ track, name, rank }]
       submit(times) {
         const job = sending.then(() => send(times));
         sending = job.catch(() => {});

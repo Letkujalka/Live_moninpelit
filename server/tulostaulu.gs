@@ -10,6 +10,9 @@ const HEADERS = ['Rata', 'Auto', 'Nimi', 'Aika', 'Säännöt', 'Päivä', 'Piilo
 const MAX_ROWS = 5000;
 const MAX_POSTS_PER_MINUTE = 60;
 const TOP = 10; // näin monta aikaa rataa ja autoa kohden
+const OWN_TRACK = /^oma-[a-z0-9]{11}$/; // pelaajien tekemät radat
+const OWN_TRACK_MIN = 3; // s, nopein hyväksytty kierros, kunnes muutat sitä Radat-välilehdellä
+const MAX_TRACKS = 500;
 const NAME = /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,9}$/u;
 
 // Aja tämä kerran käsin. Voi ajaa uudestaan, olemassa olevia tietoja ei poisteta.
@@ -23,7 +26,7 @@ function setup() {
   }
   if (!book.getSheetByName(TRACKS)) {
     const sheet = book.insertSheet(TRACKS);
-    sheet.appendRow(['Rata', 'Nopein mahdollinen kierros (s)']);
+    sheet.appendRow(['Rata', 'Nopein mahdollinen kierros (s)', 'Nimi']);
     [['koti', 7], ['aavikko', 6], ['talvi', 9], ['metsa', 8], ['hyppy', 7], ['kahdeksikko', 5]].forEach((row) => sheet.appendRow(row));
     sheet.setFrozenRows(1);
   }
@@ -32,10 +35,13 @@ function setup() {
 function doGet(e) {
   return answer(() => {
     const rules = Number(e && e.parameter && e.parameter.rules) || 1;
-    const cache = CacheService.getScriptCache(), key = 'top' + rules;
+    const track = String((e && e.parameter && e.parameter.track) || '');
+    const own = OWN_TRACK.test(track) ? track : '';
+    const cache = CacheService.getScriptCache(), key = 'top' + rules + own;
     const saved = cache.get(key);
     if (saved) return { ok: true, times: JSON.parse(saved) };
-    const times = topTimes(readTimes(), rules);
+    // Omien ratojen ajat haetaan rata kerrallaan, pelin radat yhdessä.
+    const times = topTimes(readTimes().filter((r) => (own ? r.track === own : !OWN_TRACK.test(r.track))), rules);
     const text = JSON.stringify(times);
     if (text.length < 90000) cache.put(key, text, 60); // välimuistin raja on 100 kt
     return { ok: true, times: times };
@@ -59,10 +65,12 @@ function doPost(e) {
 
       const limits = readTracks();
       const rows = readTimes();
+      data.times.forEach((t) => addOwnTrack(t, limits));
       const accepted = data.times.map((t) => validTime(t, limits)).filter(Boolean);
       accepted.forEach((t) => save(rows, t, rules));
       SpreadsheetApp.flush();
       cache.remove('top' + rules);
+      accepted.forEach((t) => cache.remove('top' + rules + t.track));
       return { ok: true, saved: accepted.map((t) => ({ track: t.track, name: t.name, rank: rankOf(rows, t, rules) })) };
     } finally {
       lock.releaseLock();
@@ -81,6 +89,18 @@ function readTracks() {
   SpreadsheetApp.getActive().getSheetByName(TRACKS).getDataRange().getValues().slice(1)
     .forEach((r) => { limits[String(r[0])] = Number(r[1]); });
   return limits;
+}
+
+// Uusi oma rata saa rivin Radat-välilehdelle, kun sen ensimmäinen kelvollinen aika tulee.
+function addOwnTrack(t, limits) {
+  if (!t || !OWN_TRACK.test(String(t.track)) || Object.prototype.hasOwnProperty.call(limits, t.track)) return;
+  const count = Object.keys(limits).length;
+  const trial = {};
+  trial[t.track] = OWN_TRACK_MIN;
+  if (count >= MAX_TRACKS || !validTime(t, trial)) return;
+  const name = String(t.trackName || '').replace(/[^\p{L}\p{N} ._!&-]/gu, '').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 20);
+  SpreadsheetApp.getActive().getSheetByName(TRACKS).appendRow([t.track, OWN_TRACK_MIN, name || 'Oma rata']);
+  limits[t.track] = OWN_TRACK_MIN;
 }
 
 function readTimes() {

@@ -13,6 +13,7 @@
   // id: pysyvä tunnus tulostaululle, sama kuin taulukon Radat-välilehdellä.
   // ground, road: LL.SURFACES-avaimet. sand on radan ulkopuolella, ice myös radan päällä.
   // pits: kuin sand, mutta myös ajoradan päällä. trial: ei mukana turnauksessa.
+  // domes: pyöreät hyppyrit [x, y, säde], joista hyppää tulosuuntaan.
   // jumps: hyppyrit [x, y, leveys], suunta tulee radasta. Ilman leveyttä koko radan levyinen.
   // Kun rata risteää itsensä kanssa, risteykseen tulee silta. bridges: [x, y, kerta], kumpi
   // ohitus kierroksella (1 tai 2) menee yli; ilman merkintää jälkimmäinen.
@@ -228,6 +229,22 @@
     return found;
   }
 
+  // Oletuscheckpointit omille radoille: kierroksen neljännesten jyrkimmät mutkat.
+  function autoCheckpoints(pts, length, half, bridges) {
+    const n = pts.length, reach = Math.round(60 / STEP), out = half + 25, lines = [];
+    for (let part = 0; part < 4; part++) {
+      let best = null, sharp = -1;
+      for (let i = Math.floor((part * n) / 4); i < ((part + 1) * n) / 4; i++) {
+        const p = pts[i], a = pts[(i + n - reach) % n], b = pts[(i + reach) % n];
+        if (p.s < 120 || p.s > length - 120 || bridges.some((c) => Math.hypot(c.x - p.x, c.y - p.y) < c.deck + 90)) continue;
+        const turn = 1 - (a.tx * b.tx + a.ty * b.ty);
+        if (turn > sharp) { sharp = turn; best = p; }
+      }
+      if (best) lines.push([best.x + best.ty * out, best.y - best.tx * out, best.x - best.ty * out, best.y + best.tx * out].map(Math.round));
+    }
+    return lines;
+  }
+
   LL.sampleLine = sampleLine;
   LL.buildTrack = function (def) {
     const { pts, length } = sampleLine(def.line, def.kerbs !== false);
@@ -291,18 +308,12 @@
       }
       return best;
     };
-    // Tarkistuspisteet eli portit. gates: määrä tasavälein, tai lista [x, y, leveys], jolloin
-    // paikka kiinnittyy rataan (leveys 0 = automaattinen). Ensimmäinen portti on aina maaliviiva.
-    const own = Array.isArray(def.gates) && def.gates.length > 0;
-    const count = Number(!own && def.gates) || Math.max(8, Math.min(24, Math.round(length / 170)));
-    const places = own
-      ? [{ p: at(0), from: 0 }, ...def.gates.map(([x, y, width]) => { const p = nearest(x, y); return { p, from: p.s, width }; })
-        .sort((a, b) => a.from - b.from)]
-      : Array.from({ length: count }, (_, i) => ({ p: at((i * length) / count), from: (i * length) / count }));
-    const gates = places.map(({ p, from, width }, i) => {
-      const gap = (i + 1 < places.length ? places[i + 1].from : length) - from; // matka seuraavalle portille
-      // Portti jatkuu radan ohi niin pitkälle kuin tämä kohta on lähin osa rataa:
-      // leveäksi ajaminen sallitaan, mutta mutkan yli ei voi oikaista.
+    // Portit, joiden kautta kierros pitää ajaa. Ensimmäinen on maaliviiva.
+    // Radan gates-luku: portteja tasavälein, ja ne ylitetään ajosuuntaan.
+    // checkpoints-lista: vapaat viivat [x1, y1, x2, y2], joita riittää koskettaa järjestyksessä.
+    // Portti jatkuu radan ohi niin pitkälle kuin tämä kohta on lähin osa rataa:
+    // leveäksi ajaminen sallitaan, mutta mutkan yli ei voi oikaista.
+    const gateAt = (p, from) => {
       const reach = (side) => {
         let r = half + 15;
         for (; r < half + 85; r += 5) {
@@ -312,9 +323,22 @@
         }
         return r;
       };
-      return { s: p.s, x: p.x, y: p.y, tx: p.tx, ty: p.ty, level: p.bridge ? 1 : 0, from, gap, width: width || 0,
-        left: width ? width / 2 : reach(-1), right: width ? width / 2 : reach(1) };
-    });
+      const left = reach(-1), right = reach(1);
+      return { s: p.s, x: p.x, y: p.y, tx: p.tx, ty: p.ty, level: p.bridge ? 1 : 0, from, left, right,
+        ends: [p.x + p.ty * left, p.y - p.tx * left, p.x - p.ty * right, p.y + p.tx * right] };
+    };
+    const free = Array.isArray(def.checkpoints);
+    let gates;
+    if (free) {
+      let from = 1;
+      const lines = def.checkpoints.length ? def.checkpoints : autoCheckpoints(pts, length, half, bridges);
+      gates = [gateAt(at(0), 0), ...lines.map((ends) => {
+        const x = (ends[0] + ends[2]) / 2, y = (ends[1] + ends[3]) / 2, { s } = nearest(x, y);
+        from = Math.max(from, s); // sijoituksia varten: paikka kierroksella ei kulje taaksepäin
+        return { touch: true, x, y, s, from, ends };
+      })];
+    } else gates = Array.from({ length: def.gates }, (_, i) => gateAt(at((i * length) / def.gates), (i * length) / def.gates));
+    gates.forEach((gate, i) => { gate.gap = (i + 1 < gates.length ? gates[i + 1].from : length) - gate.from; });
     const grid = [0, 1, 2, 3].map((i) => {
       const p = at(-(34 + i * 34)), side = i % 2 ? 20 : -20;
       return { x: p.x - p.ty * side, y: p.y + p.tx * side, angle: Math.atan2(p.ty, p.tx) };
@@ -322,7 +346,7 @@
     const jumps = (def.jumps || []).map(([x, y, width]) => {
       const p = nearest(x, y, 0);
       return { x: width ? x : p.x, y: width ? y : p.y, tx: p.tx, ty: p.ty, half: (width || def.width) / 2 };
-    });
+    }).concat((def.domes || []).map(([x, y, r]) => ({ round: true, x, y, r })));
     const obstacles = def.walls.map(([x1, y1, x2, y2]) => ({ x1, y1, x2, y2, r: 7 }))
       .concat(def.trees.map(([x, y]) => ({ x1: x, y1: y, x2: x, y2: y, r: 7, tall: true }))); // puun yli ei lennetä
     // Kaiteet. level: 0 (tai puuttuu) = maassa, 1 = sillalla, 2 = molemmilla.
@@ -342,7 +366,7 @@
     }
 
     return {
-      def, surfaceKeys, laps: def.laps || LL.RACE.laps, pts, length, half, dist, near, surface, gates, grid, jumps, obstacles, KERB, bridges, zone, top, zoneAt,
+      def, surfaceKeys, laps: def.laps || LL.RACE.laps, pts, length, half, dist, near, surface, gates, grid, jumps, free, obstacles, KERB, bridges, zone, top, zoneAt,
       surfaceAt: (x, y, level) => (level ? def.road : surfaceKeys[surface[pixel(x, y)]]),
       // Taso, jolle kohdassa oleva kappale kuuluu, kun se tulee tasolta level.
       levelAt(x, y, level) { const z = zoneAt(x, y); return z === 0 ? 0 : z === 1 ? 1 : level; },

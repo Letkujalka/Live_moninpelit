@@ -99,6 +99,12 @@
   LL.tryJump = function (car, jumps) {
     if (car.air > 0) return false;
     for (const j of jumps) {
+      if (j.round) { // pyöreä: hyppy alkaa, kun auto tulee ympyrään mistä suunnasta tahansa
+        const r = j.r * 0.85, speed = Math.hypot(car.vx, car.vy);
+        if (car.level || Math.hypot(car.px - j.x, car.py - j.y) < r || Math.hypot(car.x - j.x, car.y - j.y) >= r || speed <= JUMP_MIN) continue;
+        car.air = car.leap = Math.min(JUMP_MAX, speed * JUMP_TIME * LL.PHYSICS.jumpPower);
+        return true;
+      }
       const before = (car.px - j.x) * j.tx + (car.py - j.y) * j.ty;
       const after = (car.x - j.x) * j.tx + (car.y - j.y) * j.ty;
       const side = Math.abs(-(car.x - j.x) * j.ty + (car.y - j.y) * j.tx);

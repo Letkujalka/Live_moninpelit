@@ -62,6 +62,12 @@ Osoite ei ole salaisuus: se näkyy pelin koodissa joka tapauksessa.
   muokkaa (kynä) → Versio: Uusi versio**. Näin osoite pysyy samana. "Uusi käyttöönotto" vaihtaisi sen.
 - **Sulje tulostaulu:** arkistoi käyttöönotto samasta hallinnasta.
 
+## Omat radat
+
+Rataeditorilla tehty rata saa rivin **Radat**-välilehdelle, kun sen ensimmäinen aika tulee. Rivillä on tunnus (`oma-…`),
+nopein hyväksytty kierros (aluksi 3 s) ja nimi. Voit nostaa aikarajaa tai siivota ratoja poistamalla rivin ja sen ajat.
+Rivejä voi olla enintään 500, minkä jälkeen uusia ratoja ei lisätä.
+
 ## Rajoitukset
 
 - Peli pyörii pelaajan koneella, joten taitava huijari voi lähettää keksityn ajan. Mahdottomat ajat

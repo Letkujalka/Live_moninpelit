@@ -33,7 +33,7 @@ function server() {
   return {
     sheets, cache, context,
     post: (body) => JSON.parse(context.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).text),
-    get: (rules = '1') => JSON.parse(context.doGet({ parameter: { rules } }).text),
+    get: (rules = '1', track) => JSON.parse(context.doGet({ parameter: { rules, track } }).text),
   };
 }
 const lap = (name, time, more) => ({ track: 'koti', car: 'perus', name, time, ...more });
@@ -67,6 +67,18 @@ test('piilotettu aika ja vanhat säännöt eivät näy', () => {
   assert.deepEqual(s.get().times.map((t) => t.name), ['Aku']);
   assert.equal(send(s, lap('Tuhma', 11)).saved[0].rank, 0);
   assert.deepEqual(s.get('2').times, []);
+});
+
+test('oman radan ajat tallentuvat, rata saa nimen taulukkoon ja ajat haetaan erikseen', () => {
+  const s = server(), id = 'oma-0123456789a', own = (name, time, more) => lap(name, time, { track: id, trackName: 'Iso lenkki', ...more });
+  assert.equal(send(s, own('Aku', 12), lap('Iines', 15)).saved.length, 2);
+  assert.equal(send(s, own('Iines', 11)).saved[0].rank, 1);
+  assert.deepEqual(s.sheets.Radat.data.filter((r) => r[0] === id), [[id, 3, 'Iso lenkki']]);
+  assert.deepEqual(s.get('1', id).times.map((t) => t.name), ['Iines', 'Aku']);
+  assert.deepEqual(s.get('1').times.map((t) => t.track), ['koti']);
+  // Kelvoton aika tai tunnus ei luo rataa, eikä nimi voi olla kaava.
+  send(s, own('Aku', 1, { track: 'oma-bbbbbbbbbbb' }), lap('Aku', 9, { track: 'oma-X' }), own('Aku', 9, { track: 'oma-ccccccccccc', trackName: '=HYPERLINK("x")' }));
+  assert.deepEqual(s.sheets.Radat.data.filter((r) => /^oma/.test(r[0])).map((r) => r[2]), ['Iso lenkki', 'HYPERLINKx']);
 });
 
 test('ruuhkaraja pyytää yrittämään myöhemmin', () => {

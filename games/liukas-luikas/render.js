@@ -76,7 +76,8 @@
       ctx.restore();
     }
     if (track.zone) paintBridge(ctx, track, 1);
-    for (const j of track.jumps) paintJump(ctx, j);
+    for (const j of track.jumps) (j.round ? paintDome : paintJump)(ctx, j);
+    if (track.free) paintCheckpoints(ctx, track);
     track.def.walls.forEach(([x1, y1, x2, y2]) => { // rengasvallit
       const n = Math.round(Math.hypot(x2 - x1, y2 - y1) / 12);
       for (let i = 0; i <= n; i++) {
@@ -146,6 +147,43 @@
         ctx.fillRect(x, y, 1, 1);
       }
     }
+  }
+
+  // Pyöreä hyppyri: kumpu, jonka valo tulee vasemmalta ylhäältä, ja nuolirenkaat joka suuntaan.
+  function paintDome(ctx, j) {
+    for (let y = -j.r - 5; y <= j.r + 5; y++) {
+      for (let x = -j.r - 5; x <= j.r + 5; x++) {
+        const d = Math.hypot(x, y), shade = Math.hypot(x - 4, y - 4);
+        if (d > j.r && shade > j.r) continue;
+        if (d > j.r) ctx.fillStyle = 'rgba(0,0,0,.4)';
+        else if (d > j.r - 3) ctx.fillStyle = '#f4f2ea';
+        else {
+          const light = Math.round(-(x + y) / j.r * 26 + (1 - d / j.r) * 40);
+          const star = Math.abs(((Math.atan2(y, x) / Math.PI * 4 + 8.5) % 1) - 0.5) * 8; // kahdeksan nuolta ulospäin
+          const arrow = (d + star * 3) % 14 < 5 && d > 6;
+          ctx.fillStyle = arrow ? `rgb(${215 + light},${150 + light},40)` : `rgb(${112 + light},${90 + light},${68 + light})`;
+        }
+        ctx.fillRect(Math.round(j.x) + x, Math.round(j.y) + y, 1, 1);
+      }
+    }
+  }
+
+  // Omien ratojen checkpointit näkyvät myös kisassa, koska niiden paikat ovat vapaat.
+  function paintCheckpoints(ctx, track) {
+    ctx.save();
+    ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    track.gates.forEach((g, i) => {
+      if (!g.touch) return;
+      const [x1, y1, x2, y2] = g.ends;
+      ctx.strokeStyle = 'rgba(95,208,255,.45)'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      for (const [x, y] of [[x1, y1], [x2, y2]]) {
+        ctx.fillStyle = '#17171b'; ctx.fillRect(Math.round(x) - 8, Math.round(y) - 8, 16, 16);
+        ctx.fillStyle = '#5fd0ff'; ctx.fillRect(Math.round(x) - 7, Math.round(y) - 7, 14, 14);
+        ctx.fillStyle = '#17171b'; ctx.fillText(String(i), x, y + 1);
+      }
+    });
+    ctx.restore();
   }
 
   function paintTree(seed, look) {

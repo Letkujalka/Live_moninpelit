@@ -3,11 +3,14 @@
   'use strict';
   const LL = root.LL = root.LL || {};
 
-  LL.createBoard = function (online) {
+  LL.createBoard = function (online, store) {
     const panel = document.getElementById('board');
     const table = panel.querySelector('table'), status = panel.querySelector('.message');
-    const tracks = panel.querySelector('.tracks'), cars = panel.querySelector('select');
-    let times = [], track = LL.TRACKS[0].id;
+    const tracks = panel.querySelector('.tracks'), cars = panel.querySelector('.cars');
+    const own = panel.querySelector('.own');
+    let track = LL.TRACKS[0].id;
+    const loaded = {}; // haetut ajat: '' = pelin radat, muuten oman radan tunnus
+    const group = () => (LL.TRACKS.some((t) => t.id === track) ? '' : track);
 
     LL.PLAYER_COLORS.forEach((color, i) => {
       const label = document.createElement('label');
@@ -22,17 +25,19 @@
     for (const t of LL.TRACKS) {
       const button = Object.assign(document.createElement('button'), { textContent: t.name });
       button.dataset.track = t.id;
-      button.addEventListener('click', () => { track = t.id; draw(); });
+      button.addEventListener('click', () => { track = t.id; load(); });
       tracks.append(button);
     }
+    own.addEventListener('change', () => { own.blur(); if (own.value) { track = own.value; load(); } });
     cars.append(new Option('Kaikki autot', ''));
     for (const [id, car] of Object.entries(LL.CARS)) cars.append(new Option(car.name, id));
     cars.addEventListener('change', () => { cars.blur(); draw(); });
 
     function draw() {
       for (const b of tracks.children) b.classList.toggle('on', b.dataset.track === track);
+      own.value = group();
       table.replaceChildren();
-      LL.boardRows(times, track, cars.value).forEach((t, i) => {
+      LL.boardRows(loaded[group()] || [], track, cars.value).forEach((t, i) => {
         const row = table.insertRow();
         const car = LL.CARS[t.car] ? LL.CARS[t.car].name : t.car;
         for (const value of [`${i + 1}.`, t.name, car, LL.formatTime(Number(t.time))]) row.insertCell().textContent = value;
@@ -40,21 +45,32 @@
     }
 
     async function load() {
+      draw();
       if (!online.enabled) { status.textContent = 'Tulostaulua ei ole vielä otettu käyttöön.'; return; }
+      const key = group();
+      let text = '';
       status.textContent = 'Haetaan aikoja…';
       try {
-        times = await online.load();
-        status.textContent = times.length ? '' : 'Ei vielä aikoja. Aja ensimmäinen!';
+        loaded[key] = await online.load(key);
       } catch (e) {
-        status.textContent = 'Tulostauluun ei saatu yhteyttä.';
+        text = 'Tulostauluun ei saatu yhteyttä.';
       }
+      if (key !== group()) return; // valinta vaihtui haun aikana
       draw();
+      status.textContent = text || (table.rows.length ? '' : 'Ei vielä aikoja. Aja ensimmäinen!');
     }
 
     function toggle() {
       if (!panel.hidden && panel.contains(document.activeElement)) document.activeElement.blur(); // tallentaa nimen
       panel.hidden = !panel.hidden;
-      if (!panel.hidden) { draw(); load(); }
+      if (!panel.hidden) {
+        const defs = store.defs();
+        own.replaceChildren(new Option('Omat radat…', ''), ...defs.map((d) => new Option(d.name, d.id)));
+        own.hidden = !defs.length;
+        if (LL.chosenTrack) track = LL.chosenTrack.id;
+        else if (group() && !defs.some((d) => d.id === track)) track = LL.TRACKS[0].id;
+        load();
+      }
       return !panel.hidden;
     }
     panel.querySelector('.close').addEventListener('click', toggle);

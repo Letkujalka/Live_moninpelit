@@ -73,10 +73,12 @@ Aulassa ylös ja alas valitsevat turnauksen tai yhden radan.
 ## Rataeditori
 
 Aulan linkki *Rataeditori*. Muutokset tallentuvat heti selaimen muistiin, ja omat radat näkyvät aulassa
-turnauksen ratojen jälkeen merkinnällä *(oma)*. Niiden ajat eivät mene tulostaululle.
+turnauksen ratojen jälkeen merkinnällä *(oma)*.
 
 - **Jakolinkki** sisältää koko radan (`#rata=…`), joten palvelinta ei tarvita. Avattu rata tallentuu omiin ratoihin.
-- **Tarkistuspisteet:** oletuksena tasavälein. Omina ne kiinnittyvät rataan ja järjestyvät ajosuunnassa. Viivan leveys määrää, kuinka paljon saa oikaista.
+- **Checkpointit** (`checkpoints: [[x1, y1, x2, y2]]`) ovat vapaita viivoja. Auton pitää koskettaa niitä listan järjestyksessä mistä suunnasta tahansa; muuten saa oikaista. Tyhjä lista = oletus: enintään neljä, kierroksen jyrkimmissä mutkissa. Valmiit radat käyttävät yhä `gates`-portteja, jotta niiden ennätykset pysyvät vertailukelpoisina.
+- **Pyöreä hyppyri** (`domes: [[x, y, säde]]`) heittää auton tulosuuntaan, tuli se mistä suunnasta tahansa.
+- **Tulostaulu:** radan tunnus (`oma-…`) lasketaan radan sisällöstä. Saman linkin saaneet ajavat samalle taululle, nimen vaihto ei muuta mitään, ja muokattu rata aloittaa tyhjältä taululta. Jos radassa on virheitä, aikoja ei lähetetä.
 - **Tarkistus** (`LL.checkTrack`) etsii ajettavuutta haittaavat kohdat, ja jaettaessa testikuski ajaa kierroksen. Virheellistä rataa voi kokeilla mutta ei jakaa.
 - **Linkin sisältöön ei luoteta:** `LL.decodeTrack` rajaa kaikki arvot (`LL.TRACK_LIMITS`). Jos muoto muuttuu, kasvata `VERSION`-numeroa ja pidä vanhan version purku mukana, jotta jaetut linkit toimivat.
 

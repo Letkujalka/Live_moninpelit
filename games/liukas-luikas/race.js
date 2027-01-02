@@ -26,8 +26,22 @@
       spots: LL.ITEMS.spots.map((at) => ({ at, wait: 0, box: null })), entities: [], events: [], time: -COUNTDOWN, firstFinish: null, over: false };
   };
 
+  // Koskettaako auto (ympyrä, säde 12) viivaa.
+  function touches(car, [x1, y1, x2, y2]) {
+    const dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy;
+    const t = len2 ? Math.max(0, Math.min(1, ((car.x - x1) * dx + (car.y - y1) * dy) / len2)) : 0;
+    return Math.hypot(car.x - x1 - dx * t, car.y - y1 - dy * t) < 12;
+  }
+
   function passGates(race, car) {
     const g = race.track.gates[car.nextGate];
+    if (g.touch) { // checkpoint kelpaa mistä suunnasta tahansa, myös ilmassa ja sillalla
+      if (!touches(car, g.ends)) return;
+      car.passed++;
+      car.nextGate = (car.nextGate + 1) % race.track.gates.length;
+      race.events.push({ type: 'checkpoint', car });
+      return;
+    }
     const before = (car.px - g.x) * g.tx + (car.py - g.y) * g.ty;
     const after = (car.x - g.x) * g.tx + (car.y - g.y) * g.ty;
     const side = -(car.x - g.x) * g.ty + (car.y - g.y) * g.tx;
@@ -61,12 +75,15 @@
     const p = track.nearest(car.x, car.y, car.level);
     const { gates } = track, last = gates[(car.nextGate + gates.length - 1) % gates.length];
     let along = (p.s - last.s + track.length) % track.length;
-    if (along > track.length / 2) along -= track.length;
+    // Pitkällä välillä taaksepäin ajaminen alkaa vasta seuraavan portin jälkeisen osuuden puolivälistä.
+    const back = track.free ? (last.gap + track.length) / 2 : track.length / 2;
+    const beyond = along - last.gap;
+    if (along > back) along -= track.length;
     const laps = Math.floor((car.passed - 1) / gates.length);
     car.dist = laps * track.length + last.from + Math.min(along, last.gap); // ohitettu portti ei kerrytä matkaa
 
     const ahead = (p.s - track.gates[car.nextGate].s + track.length) % track.length;
-    const missed = ahead > Math.min(100, (track.length / track.gates.length) * 0.4) && ahead < track.length / 2;
+    const missed = track.free ? beyond > 100 && beyond < (track.length - last.gap) / 2 : ahead > Math.min(100, (track.length / track.gates.length) * 0.4) && ahead < track.length / 2;
     car.missedFor = missed ? car.missedFor + LL.DT : 0;
     const wrong = car.vx * p.tx + car.vy * p.ty < -60 && car.forward > 0;
     car.wrongFor = wrong ? car.wrongFor + LL.DT : 0;

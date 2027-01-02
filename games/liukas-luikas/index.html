@@ -78,8 +78,8 @@
     <div data-id="tools" class="tools"></div>
     <p data-id="help" class="help"></p>
     <label data-id="jump-row">Hyppyrin leveys <b data-id="jump-value"></b><input type="range" data-id="jump" step="5"></label>
-    <label data-id="gate-row">Viivan leveys <b data-id="gate-value"></b><input type="range" data-id="gate" step="10"></label>
-    <button data-id="auto-gates">Palauta automaattiset pisteet</button>
+    <div class="row" data-id="check-row"><button data-id="earlier">Aiemmaksi</button><button data-id="later">Myöhemmäksi</button></div>
+    <button data-id="auto-checks">Palauta oletuscheckpointit</button>
     <div class="row"><button data-id="remove">Poista valittu</button><button data-id="start">Lähtö tähän</button><button data-id="reverse">Käännä suunta</button></div>
     <div class="row"><button data-id="undo">Kumoa</button><button data-id="redo">Tee uudelleen</button></div>
     <ul data-id="problems"></ul>
@@ -95,7 +95,7 @@
   <div class="names"></div>
   <small>Enintään 10 merkkiä. Nimi ja kierrosaika näkyvät kaikille netissä, joten käytä lempinimeä. Ilman nimeä aikaa ei lähetetä.</small>
   <h2>Tulostaulu: paras kierros</h2>
-  <div><span class="tracks"></span> <select aria-label="Auto"></select></div>
+  <div><span class="tracks"></span> <select class="own" aria-label="Omat radat"></select> <select class="cars" aria-label="Auto"></select></div>
   <table></table>
   <p class="message"></p>
   <small>Ajat tallentuvat kisoista, jotka ajetaan oletussäädöillä. Aseita ja turboa saa käyttää.</small>

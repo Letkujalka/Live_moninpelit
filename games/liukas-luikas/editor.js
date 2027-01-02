@@ -16,7 +16,8 @@
     pits: { name: 'Hiekkakuoppa', help: 'Hiekkaa myös ajoradan päälle, esimerkiksi hyppyrin taakse. Neliöstä muutat kokoa.' },
     ice: { name: 'Jää', help: 'Liukas kohta ajoradalla. Radan ulkopuolella jäätä ei näy.' },
     sand: { name: 'Hiekka', help: 'Hidastava alue radan ulkopuolella.' },
-    gates: { name: 'Tarkistuspiste', help: 'Kierros lasketaan, kun kaikki pisteet ajetaan järjestyksessä viivan poikki. Klikkaa rataa, niin saat uuden. Leveä viiva sallii oikaisun, kapea estää sen. Maaliviiva on aina mukana.' },
+    domes: { name: 'Pyöreä hyppyri', help: 'Tästä hyppää tulosuuntaan, tuli mistä suunnasta tahansa. Neliöstä muutat kokoa.' },
+    checkpoints: { name: 'Checkpoint', help: 'Pelaajan pitää koskettaa viivoja numerojärjestyksessä, suunnasta viis. Muuten saa oikoa vapaasti. Raahaa päistä tai keskeltä, klikkaa tyhjää kohtaa, niin saat uuden.' },
     walls: { name: 'Rengasvalli', help: 'Klikkaa radan ulkopuolelle ja raahaa päistä.' },
     trees: { name: 'Puu / kivi', help: 'Klikkaa radan ulkopuolelle.' },
   };
@@ -35,28 +36,21 @@
     function rebuild() {
       track = LL.buildTrack(def);
       def.bridges = track.bridges.map((b) => [round(b.x), round(b.y), b.pass]); // valinta seuraa risteystä
-      if (def.gates.length) def.gates = ownGates(); // kiinni radassa
       preview = LL.paintPreview(track);
       problems = LL.checkTrack(track);
       driven = null;
     }
-    // Muokattava tieto. Automaattiset tarkistuspisteet muuttuvat omiksi, kun niihin koskee.
-    const current = () => (tool === 'gates' && !def.gates.length ? { ...def, gates: ownGates().filter(([x, y]) => !track.zoneAt(x, y)) } : def);
-    const ownGates = () => track.gates.slice(1).map((g) => [round(g.x), round(g.y), g.width]);
+    // Muokattava tieto. Automaattiset checkpointit muuttuvat omiksi, kun niihin koskee.
+    const current = () => (tool === 'checkpoints' && !def.checkpoints.length
+      ? { ...def, checkpoints: track.gates.slice(1).map((g) => [...g.ends]) } : def);
     // Kelvoton muutos perutaan.
     function commit(next) {
-      const place = tool === 'gates' && next.gates[selected];
       const clean = LL.cleanTrack(next);
       if (!clean) { say('Muutosta ei voi tehdä: rata menisi rikki.'); refresh(); return; }
       undo.push(def); redo = [];
       if (undo.length > 100) undo.shift();
       def = clean;
       save();
-      if (place) { // portit järjestyvät ajosuunnassa, joten valitun paikka listassa voi vaihtua
-        const far = ([x, y]) => Math.hypot(x - place[0], y - place[1]);
-        selected = def.gates.reduce((best, g, i) => (far(g) < far(def.gates[best]) ? i : best), 0);
-        refresh();
-      }
     }
     function save() {
       rebuild();
@@ -97,12 +91,9 @@
         $('jump').value = item[2] || max;
         $('jump-value').textContent = item[2] ? item[2] : 'koko rata';
       }
-      $('auto-gates').hidden = tool !== 'gates'; $('auto-gates').disabled = !def.gates.length;
-      $('gate-row').hidden = !(tool === 'gates' && item);
-      if (tool === 'gates' && item) {
-        $('gate').value = item[2] || LL.TRACK_LIMITS.gateWidth[0] - 10;
-        $('gate-value').textContent = item[2] || 'automaattinen';
-      }
+      const checks = tool === 'checkpoints', amount = current().checkpoints.length;
+      $('check-row').hidden = !checks; $('auto-checks').hidden = !checks; $('auto-checks').disabled = !def.checkpoints.length;
+      $('earlier').disabled = !(checks && selected > 0); $('later').disabled = !(checks && item && selected < amount - 1);
       $('undo').disabled = !undo.length; $('redo').disabled = !redo.length;
       showProblems();
       draw();
@@ -145,7 +136,7 @@
         ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.stroke();
       }
       drawArrows();
-      ({ line: drawLine, walls: drawWalls, trees: drawPoints, jumps: drawPoints, gates: drawGates }[tool] || drawEllipses)(shown);
+      ({ line: drawLine, walls: drawWalls, trees: drawPoints, jumps: drawPoints, checkpoints: drawChecks, domes: drawDomes }[tool] || drawEllipses)(shown);
       for (const p of problems) {
         if (p.x === undefined || drag) continue;
         ctx.strokeStyle = p.error ? '#ff3b30' : '#ff9d5c'; ctx.lineWidth = 4;
@@ -177,19 +168,27 @@
       }
       ctx.textAlign = 'left';
     }
-    function drawGates(d) {
+    function drawChecks(d) {
       ctx.font = '700 15px ui-monospace, Consolas, monospace'; ctx.textAlign = 'center';
-      track.gates.forEach((g, i) => {
-        ctx.strokeStyle = i - 1 === selected ? '#ffd23f' : i ? '#5fd0ff' : '#fff'; ctx.lineWidth = 4;
-        ctx.setLineDash(def.gates.length || !i ? [] : [8, 6]); // katkoviiva = automaattinen
-        ctx.beginPath(); ctx.moveTo(g.x + g.ty * g.left, g.y - g.tx * g.left); ctx.lineTo(g.x - g.ty * g.right, g.y + g.tx * g.right); ctx.stroke();
-        ctx.setLineDash([]);
-      });
-      d.gates.forEach(([x, y], i) => {
-        handle(x, y, i === selected, 11);
-        ctx.fillStyle = '#101014'; ctx.fillText(String(i + 1), x, y + 1);
+      const start = track.gates[0].ends;
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(start[0], start[1]); ctx.lineTo(start[2], start[3]); ctx.stroke();
+      d.checkpoints.forEach(([x1, y1, x2, y2], i) => {
+        ctx.strokeStyle = i === selected ? '#ffd23f' : '#5fd0ff'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        handle(x1, y1, i === selected); handle(x2, y2, i === selected);
+        handle((x1 + x2) / 2, (y1 + y2) / 2, i === selected, 11);
+        ctx.fillStyle = '#101014'; ctx.fillText(String(i + 1), (x1 + x2) / 2, (y1 + y2) / 2 + 1);
       });
       ctx.textAlign = 'left';
+    }
+    function drawDomes(d) {
+      d.domes.forEach(([x, y, r], i) => {
+        ctx.strokeStyle = i === selected ? '#ffd23f' : '#fff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+        handle(x, y, i === selected);
+        if (i === selected) handle(x + r, y, true, 6, true);
+      });
     }
     function drawPoints(d) { d[tool].forEach(([x, y], i) => handle(x, y, i === selected)); }
     function drawEllipses(d) {
@@ -219,7 +218,7 @@
       const list = [];
       current()[tool].forEach((item, i) => {
         const move = (o, x, y) => { o[0] = x; o[1] = y; };
-        if (tool === 'walls') {
+        if (tool === 'walls' || tool === 'checkpoints') {
           const [x1, y1, x2, y2] = item;
           list.push([i, x1, y1, move], [i, x2, y2, (o, x, y) => { o[2] = x; o[3] = y; }],
             [i, (x1 + x2) / 2, (y1 + y2) / 2, (o, x, y) => {
@@ -232,6 +231,12 @@
           list.unshift([i, item[0] + item[2] * 0.7, item[1] + item[3] * 0.7, (o, x, y) => {
             const [min, max] = LL.TRACK_LIMITS.radius, size = (v) => Math.max(min, Math.min(max, Math.abs(v) / 0.7));
             o[2] = size(x - o[0]); o[3] = size(y - o[1]);
+          }]);
+        }
+        if (tool === 'domes' && i === selected) {
+          list.unshift([i, item[0] + item[2], item[1], (o, x) => {
+            const [min, max] = LL.TRACK_LIMITS.domeRadius;
+            o[2] = Math.max(min, Math.min(max, Math.abs(x - o[0])));
           }]);
         }
         list.push([i, item[0], item[1], move]);
@@ -259,7 +264,15 @@
         next.line.splice(i + 1, 0, [x, y]);
         return [next, i + 1];
       }
-      const item = { walls: [x - 40, y, x + 40, y], trees: [x, y], jumps: [x, y], gates: [x, y, 0] }[tool] || [x, y, 45, 30];
+      if (tool === 'checkpoints') { // poikki radan, ja järjestykseen ajosuunnan mukaan
+        const p = track.nearest(x, y), out = track.half + 25, near = Math.hypot(p.x - x, p.y - y) < track.half;
+        const line = near ? [p.x + p.ty * out, p.y - p.tx * out, p.x - p.ty * out, p.y + p.tx * out] : [x - 50, y, x + 50, y];
+        let i = next.checkpoints.findIndex(([x1, y1, x2, y2]) => track.nearest((x1 + x2) / 2, (y1 + y2) / 2).s > p.s);
+        if (i < 0) i = next.checkpoints.length;
+        next.checkpoints.splice(i, 0, line);
+        return [next, i];
+      }
+      const item = { walls: [x - 40, y, x + 40, y], trees: [x, y], jumps: [x, y], domes: [x, y, 30] }[tool] || [x, y, 45, 30];
       next[tool].push(item);
       return [next, next[tool].length - 1];
     }
@@ -310,7 +323,9 @@
         const made = insertAt(x, y);
         if (!made) { selected = -1; refresh(); return; }
         selected = made[1];
-        drag = { def: made[0], index: selected, move: tool === 'walls' ? (o, nx, ny) => { o.splice(0, 4, nx - 40, ny, nx + 40, ny); } : (o, nx, ny) => { o[0] = nx; o[1] = ny; },
+        const [x1, y1, x2, y2] = made[0][tool][selected], segment = tool === 'walls' || tool === 'checkpoints';
+        const wx = (x2 - x1) / 2, wy = (y2 - y1) / 2;
+        drag = { def: made[0], index: selected, move: segment ? (o, nx, ny) => { o.splice(0, 4, nx - wx, ny - wy, nx + wx, ny + wy); } : (o, nx, ny) => { o[0] = nx; o[1] = ny; },
           dx: 0, dy: 0, moved: true };
       }
       canvas.setPointerCapture(e.pointerId);
@@ -340,6 +355,7 @@
       if (tool === 'line' && def.line.length <= 4) { say('Radassa pitää olla vähintään neljä pistettä.'); return; }
       const next = copy(current());
       next[tool].splice(selected, 1);
+      if (tool === 'checkpoints' && !next.checkpoints.length) { say('Vähintään yksi checkpoint tarvitaan, jotta kierros voidaan laskea.'); return; }
       selected = -1;
       commit(next);
     }
@@ -367,15 +383,15 @@
       next.jumps[selected] = value >= LL.TRACK_LIMITS.jumpWidth[1] ? item.slice(0, 2) : [item[0], item[1], value];
       commit(next);
     });
-    [$('gate').min, $('gate').max] = [LL.TRACK_LIMITS.gateWidth[0] - 10, LL.TRACK_LIMITS.gateWidth[1]]; // pienin = automaattinen
-    $('gate').addEventListener('change', (e) => {
-      const next = copy(current()), item = next.gates[selected], value = Number(e.target.value);
-      e.target.blur();
-      if (!item) return;
-      item[2] = value < LL.TRACK_LIMITS.gateWidth[0] ? 0 : value;
+    const swap = (step) => {
+      const next = copy(current()), list = next.checkpoints;
+      [list[selected], list[selected + step]] = [list[selected + step], list[selected]];
+      selected += step;
       commit(next);
-    });
-    click('auto-gates', () => { selected = -1; commit({ ...copy(def), gates: [] }); });
+    };
+    click('earlier', () => swap(-1));
+    click('later', () => swap(1));
+    click('auto-checks', () => { selected = -1; commit({ ...copy(def), checkpoints: [] }); });
     $('name').maxLength = LL.TRACK_LIMITS.name;
     $('name').addEventListener('change', (e) => commit({ ...copy(def), name: e.target.value }));
     $('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
@@ -399,6 +415,12 @@
       const next = copy(def);
       next.line = [...next.line.slice(selected), ...next.line.slice(0, selected)];
       flipBridges(next, selected);
+      if (next.checkpoints.length) { // ensimmäiseksi se, joka tulee uuden lähdön jälkeen ensin vastaan
+        const from = along(def.line[selected]);
+        const ahead = next.checkpoints.map(([x1, y1, x2, y2]) => (track.nearest((x1 + x2) / 2, (y1 + y2) / 2).s - from + track.length) % track.length);
+        const first = ahead.indexOf(Math.min(...ahead));
+        next.checkpoints = [...next.checkpoints.slice(first), ...next.checkpoints.slice(0, first)];
+      }
       selected = 0;
       commit(next);
     });
@@ -406,6 +428,7 @@
       const next = copy(def);
       next.line = [next.line[0], ...next.line.slice(1).reverse()];
       next.bridges.forEach((b) => { b[2] = b[2] === 1 ? 2 : 1; }); // ohitusjärjestys kääntyy, sama rata jää ylle
+      next.checkpoints.reverse();
       selected = -1;
       commit(next);
     });

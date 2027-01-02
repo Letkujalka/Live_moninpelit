@@ -42,7 +42,7 @@
     function race(race, players) {
       for (const car of race.cars) {
         if (car.finished || race.time < 0) continue;
-        const label = car.missedFor > 0.3 ? 'OIKAISIT! PALAA' : car.wrongFor > 0.6 ? 'VÄÄRÄ SUUNTA' : null;
+        const label = car.missedFor > 0.3 ? 'CHECKPOINT JÄI! PALAA' : car.wrongFor > 0.6 ? 'VÄÄRÄ SUUNTA' : null;
         if (!label && car.notice) {
           const x = Math.max(70, Math.min(W - 70, car.x)), y = Math.max(LL.HUD_H + 14, car.y - 26);
           text(car.notice.text, x + 1, y + 1, 14, '#000', 'center'); text(car.notice.text, x, y, 14, '#fff', 'center');
@@ -55,7 +55,7 @@
           const g = race.track.gates[car.nextGate];
           ctx.strokeStyle = main; ctx.lineWidth = 4; ctx.setLineDash([10, 8]);
           ctx.beginPath();
-          ctx.moveTo(g.x + g.ty * g.left, g.y - g.tx * g.left); ctx.lineTo(g.x - g.ty * g.right, g.y + g.tx * g.right);
+          ctx.moveTo(g.ends[0], g.ends[1]); ctx.lineTo(g.ends[2], g.ends[3]);
           ctx.stroke(); ctx.setLineDash([]);
         }
       }

@@ -16,8 +16,8 @@
   const audio = LL.createAudio();
   const links = document.getElementById('links');
   const online = LL.createOnline();
-  const board = LL.createBoard(online);
   const store = LL.createTrackStore();
+  const board = LL.createBoard(online, store);
   const editor = LL.createEditor(store, { play: (def) => { LL.chosenTrack = def; toLobby(); } });
   let linkMessage = '';
   // Jaettu rata tallentuu omiin ratoihin ja valitaan aulassa.
@@ -134,6 +134,7 @@
     for (const e of race.events) {
       if (e.type === 'beep') audio.tone(330, 0.25, 0.25);
       else if (e.type === 'go') audio.tone(660, 0.6, 0.25);
+      else if (e.type === 'checkpoint') audio.tone(990, 0.05, 0.07);
       else if (e.type === 'lap') audio.tone(880, 0.12, 0.15);
       else if (e.type === 'finish') { audio.tone(784, 0.5, 0.2); audio.tone(1175, 0.7, 0.15); }
       else if (e.type === 'sound') audio.effect(e.name);
@@ -176,10 +177,11 @@
   function sendTimes() {
     boardStatus = '';
     if (!online.enabled) return;
-    if (race.track.def.custom) { boardStatus = 'Omien ratojen ajat eivät mene tulostaululle.'; return; }
+    const { def } = race.track;
+    if (def.custom && LL.checkTrack(race.track).some((p) => p.error)) { boardStatus = 'Radassa on korjattavaa (Rataeditori), joten aikoja ei lähetetty.'; return; }
     if (!cleanTuning) { boardStatus = 'Säätöjä on muutettu (T), joten aikoja ei lähetetty tulostaululle.'; return; }
     const times = rows.filter((r) => r.car.bestLap !== null && online.names[r.player.colorIndex])
-      .map((r) => ({ track: race.track.def.id, car: r.car.type, name: online.names[r.player.colorIndex],
+      .map((r) => ({ track: def.id, ...(def.custom && { trackName: def.name }), car: r.car.type, name: online.names[r.player.colorIndex],
         time: Math.round(r.car.bestLap * 1000) / 1000 }));
     if (!times.length) { boardStatus = 'Anna nimi aulassa (L), niin aikasi pääsee tulostaululle.'; return; }
     const sentFrom = race;

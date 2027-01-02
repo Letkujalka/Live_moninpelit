@@ -3,14 +3,15 @@
 (function (root) {
   'use strict';
   const LL = root.LL = root.LL || {};
-  const VERSION = 1, STORE = 'liukas-luikas.tracks';
+  // Versio 1: checkpointien tilalla oli toisenmuotoinen kenttä, joka ohitetaan.
+  const VERSION = 2, STORE = 'liukas-luikas.tracks';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   LL.TRACK_LIMITS = {
     grounds: ['grass', 'desert', 'snow'], roads: ['asphalt', 'gravel'],
-    width: [70, 110], laps: [1, 9], radius: [12, 200], jumpWidth: [30, 110], gateWidth: [60, 400], name: 20,
+    width: [70, 110], laps: [1, 9], radius: [12, 200], jumpWidth: [30, 110], domeRadius: [16, 60], name: 20,
     // kenttä: [lukuja kohdetta kohden, enimmäismäärä]
-    lists: { line: [2, 60], sand: [4, 20], ice: [4, 20], pits: [4, 12], jumps: [3, 10], walls: [4, 30], trees: [2, 60], bridges: [3, 12], gates: [3, 24] }, // uudet kentät loppuun, niin vanhat linkit toimivat
+    lists: { line: [2, 60], sand: [4, 20], ice: [4, 20], pits: [4, 12], jumps: [3, 10], walls: [4, 30], trees: [2, 60], bridges: [3, 12], checkpoints: [4, 24], domes: [3, 10] }, // uudet kentät loppuun, niin vanhat linkit toimivat
   };
   const LIMITS = LL.TRACK_LIMITS;
   const FIELDS = Object.keys(LIMITS.lists);
@@ -27,7 +28,6 @@
     def.kerbs = def.road === 'asphalt';
     def.width = clamp(Math.round(Number(raw.width)) || 94, ...LIMITS.width);
     def.laps = clamp(Math.round(Number(raw.laps)) || 5, ...LIMITS.laps);
-    if (!Array.isArray(raw.gates)) raw = { ...raw, gates: [] }; // pelkkä määrä: automaattiset portit
     for (const field of FIELDS) {
       const [size, max] = LIMITS.lists[field];
       if (raw[field] !== undefined && !Array.isArray(raw[field])) return null;
@@ -35,11 +35,11 @@
         if (!Array.isArray(item) || item.length < 2 || !item.every((v) => Number.isFinite(v))) return null;
         const v = item.slice(0, size).map(Math.round);
         v[0] = clamp(v[0], 0, LL.WORLD_W); v[1] = clamp(v[1], 0, LL.WORLD_H);
-        if (field === 'walls') { v[2] = clamp(v[2], 0, LL.WORLD_W); v[3] = clamp(v[3], 0, LL.WORLD_H); }
+        if (field === 'walls' || field === 'checkpoints') { v[2] = clamp(v[2], 0, LL.WORLD_W); v[3] = clamp(v[3], 0, LL.WORLD_H); }
         if (field === 'jumps') return v[2] ? [v[0], v[1], clamp(v[2], ...LIMITS.jumpWidth)] : v.slice(0, 2);
-        if (field === 'gates') return [v[0], v[1], v[2] ? clamp(v[2], ...LIMITS.gateWidth) : 0];
+        if (field === 'domes') v[2] = clamp(v[2], ...LIMITS.domeRadius);
         if (field === 'bridges') v[2] = v[2] === 1 ? 1 : 2;
-        if (size === 4 && field !== 'walls') { v[2] = clamp(v[2], ...LIMITS.radius); v[3] = clamp(v[3], ...LIMITS.radius); }
+        if (size === 4 && field !== 'walls' && field !== 'checkpoints') { v[2] = clamp(v[2], ...LIMITS.radius); v[3] = clamp(v[3], ...LIMITS.radius); }
         return v.length === size && v.every(Number.isFinite) ? v : null;
       });
       if (def[field].includes(null)) return null;
@@ -54,12 +54,24 @@
       const q = all[(i + 1) % all.length];
       return sum + Math.hypot(p[0] - q[0], p[1] - q[1]);
     }, 0);
-    return length < 12000 ? def : null;
+    if (length >= 12000) return null;
+    def.id = `oma-${hash(LL.encodeTrack({ ...def, name: '' }))}`; // sama rata = sama tulostaulu, vaikka nimi vaihtuu
+    return def;
   };
+  function hash(text) { // 53-bittinen tiiviste (cyrb53)
+    let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677);
+    }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36).padStart(11, '0');
+  }
 
   LL.encodeTrack = function (def) {
     const flat = FIELDS.map((f) => (f === 'jumps' ? (def.jumps || []).map((j) => [j[0], j[1], j[2] || 0])
-      : Array.isArray(def[f]) ? def[f] : []).flat());
+      : def[f] || []).flat());
     const json = JSON.stringify([VERSION, def.name, LIMITS.grounds.indexOf(def.ground), LIMITS.roads.indexOf(def.road), def.width, def.laps || LL.RACE.laps, ...flat]);
     let bytes = '';
     for (const b of new TextEncoder().encode(json)) bytes += String.fromCharCode(b);
@@ -71,7 +83,8 @@
       if (typeof code !== 'string' || code.length > 12000) return null;
       const bytes = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
       const [version, name, ground, road, width, laps, ...flat] = JSON.parse(new TextDecoder().decode(bytes));
-      if (version !== VERSION) return null;
+      if (version !== 1 && version !== VERSION) return null;
+      if (version === 1) flat[FIELDS.indexOf('checkpoints')] = [];
       const raw = { name, ground: LIMITS.grounds[ground], road: LIMITS.roads[road], width, laps };
       FIELDS.forEach((f, i) => {
         const size = LIMITS.lists[f][0], list = Array.isArray(flat[i]) ? flat[i] : [];
@@ -166,15 +179,6 @@
     if (start) add(true, 'Lähtöpaikka on sillalla. Siirrä lähtö muualle.', start);
     else if (Math.cos(track.grid[0].angle - track.grid[3].angle) < 0.7) add(false, 'Lähtöruudut ovat jyrkässä mutkassa.', track.grid[1]);
 
-    if (Array.isArray(track.def.gates) && track.def.gates.length) {
-      const { gates } = track;
-      const wide = gates.find((g) => g.gap > length * 0.45), tight = gates.find((g) => g.gap < 40);
-      if (wide) add(true, 'Tarkistuspisteiden väli on liian pitkä. Lisää pisteitä ympyrän jälkeen.', wide);
-      if (tight) add(true, 'Tarkistuspisteet ovat liian lähekkäin tai kiinni maaliviivassa.', tight);
-      const bridge = gates.find((g) => track.zoneAt(g.x, g.y) !== 0);
-      if (bridge) add(true, 'Tarkistuspiste ei voi olla sillan kohdalla.', bridge);
-    }
-
     for (const o of track.obstacles) {
       if (o.rail) continue;
       for (let t = 0; t <= 1; t += 0.05) {
@@ -187,12 +191,21 @@
 
     const v = LL.PHYSICS.topSpeed * LL.SURFACES[track.def.road].speed, fly = v * v * LL.JUMP_TIME;
     for (const j of track.jumps) {
+      if (j.round) {
+        if (track.zoneAt(j.x, j.y)) add(true, 'Pyöreä hyppyri ei voi olla sillan kohdalla.', j);
+        continue;
+      }
       const p = track.nearest(j.x, j.y, 0);
       if (Math.hypot(p.x - j.x, p.y - j.y) > half || track.zoneAt(j.x, j.y)) add(true, 'Hyppyrin pitää olla radalla eikä sillalla.', j);
       else if (track.surfaceAt(j.x + j.tx * fly, j.y + j.ty * fly) !== track.def.road) add(false, 'Täydessä vauhdissa hyppyristä lentää ulos radalta.', j);
     }
 
-    if (drive && !found.some((f) => f.error) && LL.testLap(track) === null) add(true, 'Testikuski ei päässyt rataa läpi. Loivenna mutkia tai siirrä esteitä.');
+    if (drive && !found.some((f) => f.error) && LL.testLap(track) === null) {
+      // Kuski ajaa vain keskilinjaa, joten ajolinjalta syrjässä oleva checkpoint ei ole virhe.
+      const plain = track.free && LL.testLap({ ...track, gates: [{ ...track.gates[0], gap: length }] }) !== null;
+      if (plain) add(false, 'Testikuski ei osunut kaikkiin checkpointteihin keskilinjaa ajamalla. Kokeile itse, että ne saa ajettua.');
+      else add(true, 'Testikuski ei päässyt rataa läpi. Loivenna mutkia tai siirrä esteitä.');
+    }
     return found;
   };
 })(globalThis);
